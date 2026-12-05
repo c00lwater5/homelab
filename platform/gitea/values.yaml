@@ -52,12 +52,14 @@ gitea:
           memory: 384Mi
           ephemeral-storage: 2Gi
     pgpool:
+      # pgpool forks a child per pooled connection and was OOMKilled in a
+      # loop at 384Mi, taking gitea's database access down with it
       resources:
         requests:
           cpu: 100m
-          memory: 256Mi
+          memory: 384Mi
           ephemeral-storage: 50Mi
         limits:
           cpu: 375m
-          memory: 384Mi
+          memory: 768Mi
           ephemeral-storage: 2Gi
