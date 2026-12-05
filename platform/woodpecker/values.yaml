@@ -14,6 +14,11 @@ woodpecker:
       WOODPECKER_MAX_WORKFLOWS: 10
   server:
     createAgentSecret: false
+    # Chart 2.x runs the server as uid/gid 1000 instead of root; let that
+    # group write the SQLite database the root-run server created
+    podSecurityContext:
+      fsGroup: 1000
+      fsGroupChangePolicy: OnRootMismatch
     extraSecretNamesForEnvFrom:
       - woodpecker-secret
     env:
