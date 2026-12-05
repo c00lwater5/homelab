@@ -6,6 +6,9 @@ argo-cd:
       server.insecure: true
       controller.diff.server.side: true
     cm:
+      # Argo CD 3 defaults to annotation tracking; keep the label tracking
+      # every existing resource was created with
+      application.resourceTrackingMethod: label
       resource.ignoreResourceUpdatesEnabled: true
       resource.customizations.ignoreResourceUpdates.all: |
         jsonPointers:
