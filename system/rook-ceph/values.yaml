@@ -11,62 +11,90 @@ rook-ceph:
     # Anti-affinity puts each replica on its own node, and node01 is reserved
     # for the control plane, so only one replica can ever be scheduled
     provisionerReplicas: 1
-    # The chart defaults request 400-650m CPU per provisioner pod, but they
-    # idle at 1-2m. On the single worker those requests alone blocked other
-    # pods from scheduling. Memory is unchanged from the chart defaults.
+    # The chart defaults request 400-650m CPU and ~1.5Gi memory per
+    # provisioner pod (640Mi per plugin pod), but the containers idle at
+    # 1-2m CPU and 20-30Mi memory. On the single 6Gi worker those requests
+    # alone blocked other pods, including the Rook operator, from
+    # scheduling. Limits are unchanged from the chart defaults.
     csiRBDProvisionerResource: |
       - name : csi-provisioner
         resource:
-          requests: {memory: 128Mi, cpu: 10m}
+          requests: {memory: 32Mi, cpu: 10m}
           limits: {memory: 256Mi}
       - name : csi-resizer
         resource:
-          requests: {memory: 128Mi, cpu: 10m}
+          requests: {memory: 32Mi, cpu: 10m}
           limits: {memory: 256Mi}
       - name : csi-attacher
         resource:
-          requests: {memory: 128Mi, cpu: 10m}
+          requests: {memory: 32Mi, cpu: 10m}
           limits: {memory: 256Mi}
       - name : csi-snapshotter
         resource:
-          requests: {memory: 128Mi, cpu: 10m}
+          requests: {memory: 32Mi, cpu: 10m}
           limits: {memory: 256Mi}
       - name : csi-rbdplugin
         resource:
-          requests: {memory: 512Mi, cpu: 25m}
+          requests: {memory: 64Mi, cpu: 25m}
           limits: {memory: 1Gi}
       - name : csi-omap-generator
         resource:
-          requests: {memory: 512Mi, cpu: 25m}
+          requests: {memory: 64Mi, cpu: 25m}
           limits: {memory: 1Gi}
       - name : liveness-prometheus
         resource:
-          requests: {memory: 128Mi, cpu: 10m}
+          requests: {memory: 32Mi, cpu: 10m}
           limits: {memory: 256Mi}
     csiCephFSProvisionerResource: |
       - name : csi-provisioner
         resource:
-          requests: {memory: 128Mi, cpu: 10m}
+          requests: {memory: 32Mi, cpu: 10m}
           limits: {memory: 256Mi}
       - name : csi-resizer
         resource:
-          requests: {memory: 128Mi, cpu: 10m}
+          requests: {memory: 32Mi, cpu: 10m}
           limits: {memory: 256Mi}
       - name : csi-attacher
         resource:
-          requests: {memory: 128Mi, cpu: 10m}
+          requests: {memory: 32Mi, cpu: 10m}
           limits: {memory: 256Mi}
       - name : csi-snapshotter
         resource:
-          requests: {memory: 128Mi, cpu: 10m}
+          requests: {memory: 32Mi, cpu: 10m}
           limits: {memory: 256Mi}
       - name : csi-cephfsplugin
         resource:
-          requests: {memory: 512Mi, cpu: 25m}
+          requests: {memory: 64Mi, cpu: 25m}
           limits: {memory: 1Gi}
       - name : liveness-prometheus
         resource:
-          requests: {memory: 128Mi, cpu: 10m}
+          requests: {memory: 32Mi, cpu: 10m}
+          limits: {memory: 256Mi}
+    csiRBDPluginResource: |
+      - name : driver-registrar
+        resource:
+          requests: {memory: 32Mi, cpu: 10m}
+          limits: {memory: 256Mi}
+      - name : csi-rbdplugin
+        resource:
+          requests: {memory: 64Mi, cpu: 25m}
+          limits: {memory: 1Gi}
+      - name : liveness-prometheus
+        resource:
+          requests: {memory: 32Mi, cpu: 10m}
+          limits: {memory: 256Mi}
+    csiCephFSPluginResource: |
+      - name : driver-registrar
+        resource:
+          requests: {memory: 32Mi, cpu: 10m}
+          limits: {memory: 256Mi}
+      - name : csi-cephfsplugin
+        resource:
+          requests: {memory: 64Mi, cpu: 25m}
+          limits: {memory: 1Gi}
+      - name : liveness-prometheus
+        resource:
+          requests: {memory: 32Mi, cpu: 10m}
           limits: {memory: 256Mi}
 rook-ceph-cluster:
   monitoring:
