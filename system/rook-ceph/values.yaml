@@ -109,7 +109,8 @@ rook-ceph-cluster:
       # quorum
       allowMultiplePerNode: true
     mgr:
-      count: 2
+      # A standby mgr costs ~400Mi, which the single worker can't spare
+      count: 1
     dashboard:
       ssl: false
     logCollector:
@@ -123,6 +124,15 @@ rook-ceph-cluster:
           - key: node-role.kubernetes.io/control-plane
             operator: Exists
             effect: NoSchedule
+      # Keep the mgr on the control-plane node, which has spare memory,
+      # rather than on the single worker
+      mgr:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: Exists
     resources:
       mgr:
         limits:
