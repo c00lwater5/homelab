@@ -1,5 +1,8 @@
 kured:
   configuration:
+    # Newer charts mount a sentinel file by default and then ignore
+    # rebootSentinelCommand; Fedora has no such file
+    useRebootSentinelHostPath: false
     annotateNodes: true
     rebootSentinelCommand: sh -c "! needs-restarting --reboothint"
     timeZone: Africa/Johannesburg
