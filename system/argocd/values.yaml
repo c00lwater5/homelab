@@ -5,6 +5,9 @@ argo-cd:
     params:
       server.insecure: true
       controller.diff.server.side: true
+      # Rendering every chart at once on the one small worker starves the
+      # repo server until it fails its health checks
+      reposerver.parallelism.limit: 3
     cm:
       # Argo CD 3 defaults to annotation tracking; keep the label tracking
       # every existing resource was created with
@@ -28,6 +31,13 @@ argo-cd:
           clusters:
             - "*"
   server:
+    # The chart's 1s probe timeouts restart the server and repo server in a
+    # loop whenever node02 is under memory pressure
+    livenessProbe: &slowLiveness
+      timeoutSeconds: 10
+      failureThreshold: 6
+    readinessProbe: &slowReadiness
+      timeoutSeconds: 5
     ingress:
       enabled: true
       ingressClassName: nginx
@@ -44,6 +54,8 @@ argo-cd:
     metrics: *metrics
   repoServer:
     metrics: *metrics
+    livenessProbe: *slowLiveness
+    readinessProbe: *slowReadiness
   redis:
     metrics: *metrics
 argocd-apps:
