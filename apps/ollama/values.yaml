@@ -9,7 +9,7 @@ app-template:
         main:
           image:
             repository: docker.io/ollama/ollama
-            tag: 0.1.29
+            tag: 0.40.21
     ui:
       # Scaled down 2026-12-05: node02 is the only worker and ran out of memory
       replicas: 0
