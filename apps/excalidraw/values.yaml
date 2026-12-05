@@ -8,6 +8,7 @@ app-template:
             tag: latest
   service:
     main:
+      controller: main
       ports:
         http:
           port: 80
@@ -26,7 +27,7 @@ app-template:
             - path: /
               pathType: Prefix
               service:
-                name: main
+                identifier: main
                 port: http
       tls:
         - hosts:

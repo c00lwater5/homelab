@@ -1,8 +1,9 @@
 app-template:
-  serviceAccount:
-    name: tailscale
   controllers:
     tailscale:
+      # The ServiceAccount and its Role come from templates/
+      serviceAccount:
+        name: tailscale
       containers:
         app:
           image:

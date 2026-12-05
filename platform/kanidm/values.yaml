@@ -6,7 +6,7 @@ app-template:
         main:
           image:
             repository: docker.io/kanidm/server
-            tag: 1.3.3
+            tag: 1.4.6
       statefulset:
         volumeClaimTemplates:
           - name: data
@@ -16,6 +16,8 @@ app-template:
             accessMode: "ReadWriteOnce"
   configMaps:
     config:
+      # Keep the name from app-template 2.x
+      forceRename: kanidm-config
       enabled: true
       data:
         server.toml: |
@@ -29,9 +31,8 @@ app-template:
           origin = "https://auth.mukhtaar.org"
   service:
     main:
+      controller: main
       ports:
-        http:
-          enabled: false
         https:
           port: 443
           protocol: HTTPS
@@ -51,7 +52,7 @@ app-template:
             - path: /
               pathType: Prefix
               service:
-                name: main
+                identifier: main
                 port: https
       tls:
         - hosts:
