@@ -210,18 +210,9 @@ def setup_kanidm_oauth_app(name: str, redirect_uri: str) -> None:
 
 def main() -> None:
     with Console().status("Completing the remaining sorcery"):
-        gitea_access_tokens = [
-            {
-                'name': 'renovate',
-                'scopes': [
-                    "write:repository",
-                    "read:user",
-                    "write:issue",
-                    "read:organization",
-                    "read:misc"
-                ]
-            }
-        ]
+        # Renovate runs as the GitHub App against the GitHub repo, so it no
+        # longer needs a Gitea token
+        gitea_access_tokens = []
 
         gitea_oauth_apps = [
             {'name': 'woodpecker', 'redirect_uri': f"https://{client.NetworkingV1Api().read_namespaced_ingress('woodpecker-server', 'woodpecker').spec.rules[0].host}/authorize"},

@@ -2,7 +2,7 @@
   description = "Homelab";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     flake-utils.url = "github:numtide/flake-utils";
   };
 
@@ -29,8 +29,8 @@
             iproute2
             jq
             k9s
-            kanidm
-            kube3d
+            kanidm_1_12
+            k3d
             kubectl
             kubernetes-helm
             kustomize

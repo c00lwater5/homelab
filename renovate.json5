@@ -1,19 +1,62 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  // Runs as the Mend Renovate GitHub App against the GitHub repo. The Gitea
+  // copy is a read-only mirror, so PRs can't be opened there.
   "extends": [
-    "config:base"
+    "config:recommended"
+  ],
+  "timezone": "Africa/Johannesburg",
+  // The repo is far behind, so keep the PR queue small enough to review and
+  // deploy one change at a time. Everything else waits on the Dependency
+  // Dashboard issue.
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "k3s version used by the Ansible k3s role",
+      "fileMatch": ["^metal/roles/k3s/defaults/main\\.yml$"],
+      "matchStrings": ["k3s_version: (?<currentValue>\\S+)"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "k3s-io/k3s",
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\+k3s(?<build>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Cilium Helm chart installed by the Ansible cilium role",
+      "fileMatch": ["^metal/roles/cilium/defaults/main\\.yml$"],
+      "matchStrings": ["cilium_version: (?<currentValue>\\S+)"],
+      "datasourceTemplate": "helm",
+      "depNameTemplate": "cilium",
+      "registryUrlTemplate": "https://helm.cilium.io"
+    },
+    {
+      "customType": "regex",
+      "description": "Container images in Jinja templates and Helm templates",
+      "fileMatch": [
+        "\\.j2$",
+        "^platform/.+/templates/.+\\.yaml$",
+        "^metal/k3d-dev\\.yaml$"
+      ],
+      "matchStrings": ["image: (?:docker\\.io/)?(?<depName>[a-z0-9./_-]+):(?<currentValue>[a-zA-Z0-9._+-]+)"],
+      "datasourceTemplate": "docker"
+    }
   ],
   "packageRules": [
     {
-      "matchPackagePatterns": [
-        "*"
-      ],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "groupName": "all non-major dependencies",
-      "groupSlug": "all-minor-patch"
+      "description": "Kubernetes and Rook must be upgraded one minor version at a time",
+      "matchPackageNames": ["k3s-io/k3s", "rook-ceph", "rook-ceph-cluster"],
+      "separateMultipleMinor": true
+    },
+    {
+      "description": "Upgrade the Rook operator and cluster charts together",
+      "matchPackageNames": ["rook-ceph", "rook-ceph-cluster"],
+      "groupName": "rook-ceph"
+    },
+    {
+      "description": "Images tagged latest can't be tracked",
+      "matchCurrentValue": "latest",
+      "enabled": false
     }
   ]
 }
