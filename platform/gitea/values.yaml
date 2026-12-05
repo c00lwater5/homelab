@@ -52,6 +52,12 @@ gitea:
           memory: 384Mi
           ephemeral-storage: 2Gi
     pgpool:
+      # The default 32 pre-forked children (each caching up to 4 connections
+      # per backend) are far more than one gitea needs, and their memory
+      # ended up in swap on node02. Recycle idle children after 5 minutes.
+      numInitChildren: 10
+      maxPool: 2
+      childLifeTime: 300
       # pgpool forks a child per pooled connection and was OOMKilled in a
       # loop at 384Mi, taking gitea's database access down with it
       resources:
