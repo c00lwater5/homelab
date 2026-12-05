@@ -20,6 +20,7 @@ app-template:
             tag: 7.2.4
   service:
     main:
+      controller: main
       ports:
         http:
           port: 8000
@@ -36,7 +37,7 @@ app-template:
             - path: /
               pathType: Prefix
               service:
-                name: main
+                identifier: main
                 port: http
       tls:
         - hosts:
@@ -44,6 +45,8 @@ app-template:
           secretName: paperless-tls-certificate
   persistence:
     data:
+      # Keep the name from app-template 2.x so the existing data is reused
+      forceRename: paperless-data
       accessMode: ReadWriteOnce
       size: 10Gi
       advancedMounts:
