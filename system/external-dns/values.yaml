@@ -1,5 +1,7 @@
 external-dns:
   provider: cloudflare
+  # Required since chart 1.16; upsert-only was the old default
+  policy: upsert-only
   txtOwnerId: homelab
   env:
     - name: CF_API_TOKEN
