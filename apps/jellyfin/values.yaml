@@ -33,6 +33,7 @@ app-template:
             tag: 1.7.0
   service:
     main:
+      controller: main
       ports:
         http:
           port: 8096
@@ -64,42 +65,42 @@ app-template:
             - path: /
               pathType: Prefix
               service:
-                name: main
+                identifier: main
                 port: http
         - host: &transmissionHost transmission.mukhtaar.org
           paths:
             - path: /
               pathType: Prefix
               service:
-                name: main
+                identifier: main
                 port: transmission
         - host: &prowlarrHost prowlarr.mukhtaar.org
           paths:
             - path: /
               pathType: Prefix
               service:
-                name: main
+                identifier: main
                 port: prowlarr
         - host: &radarrHost radarr.mukhtaar.org
           paths:
             - path: /
               pathType: Prefix
               service:
-                name: main
+                identifier: main
                 port: radarr
         - host: &sonarrHost sonarr.mukhtaar.org
           paths:
             - path: /
               pathType: Prefix
               service:
-                name: main
+                identifier: main
                 port: sonarr
         - host: &jellyseerrHost jellyseerr.mukhtaar.org
           paths:
             - path: /
               pathType: Prefix
               service:
-                name: main
+                identifier: main
                 port: jellyseerr
       tls:
         - secretName: jellyfin-tls-certificate
@@ -112,6 +113,8 @@ app-template:
             - *jellyseerrHost
   persistence:
     data:
+      # Keep the name from app-template 2.x so the existing data is reused
+      forceRename: jellyfin-data
       accessMode: ReadWriteOnce
       size: 50Gi
       advancedMounts:
