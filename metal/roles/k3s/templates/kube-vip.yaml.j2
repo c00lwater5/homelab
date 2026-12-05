@@ -18,6 +18,16 @@ spec:
           value: "true"
         - name: vip_leaderelection
           value: "true"
+        # The defaults (5s lease, 3s renew deadline) drop the VIP - and with
+        # it the API for everything off-node - whenever etcd is slow for a
+        # few seconds under load. There is only one control-plane node, so
+        # nothing is lost by waiting longer before giving up the lease.
+        - name: vip_leaseduration
+          value: "30"
+        - name: vip_renewdeadline
+          value: "20"
+        - name: vip_retryperiod
+          value: "4"
         - name: lb_enable
           value: "true"
       securityContext:
