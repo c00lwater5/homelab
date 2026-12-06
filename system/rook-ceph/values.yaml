@@ -1,101 +1,111 @@
 rook-ceph:
   monitoring:
     enabled: true
-  csi:
-    # node01 is tainted control-plane only, but still needs to mount volumes
-    # for the Ceph daemons it hosts
-    pluginTolerations:
-      - key: node-role.kubernetes.io/control-plane
-        operator: Exists
-        effect: NoSchedule
-    # Anti-affinity puts each replica on its own node, and node01 is reserved
-    # for the control plane, so only one replica can ever be scheduled
-    provisionerReplicas: 1
-    # The chart defaults request 400-650m CPU and ~1.5Gi memory per
-    # provisioner pod (640Mi per plugin pod), but the containers idle at
-    # 1-2m CPU and 20-30Mi memory. On the single 6Gi worker those requests
-    # alone blocked other pods, including the Rook operator, from
-    # scheduling. Limits are unchanged from the chart defaults.
-    csiRBDProvisionerResource: |
-      - name : csi-provisioner
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
-      - name : csi-resizer
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
-      - name : csi-attacher
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
-      - name : csi-snapshotter
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
-      - name : csi-rbdplugin
-        resource:
-          requests: {memory: 64Mi, cpu: 25m}
-          limits: {memory: 1Gi}
-      - name : csi-omap-generator
-        resource:
-          requests: {memory: 64Mi, cpu: 25m}
-          limits: {memory: 1Gi}
-      - name : liveness-prometheus
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
-    csiCephFSProvisionerResource: |
-      - name : csi-provisioner
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
-      - name : csi-resizer
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
-      - name : csi-attacher
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
-      - name : csi-snapshotter
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
-      - name : csi-cephfsplugin
-        resource:
-          requests: {memory: 64Mi, cpu: 25m}
-          limits: {memory: 1Gi}
-      - name : liveness-prometheus
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
-    csiRBDPluginResource: |
-      - name : driver-registrar
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
-      - name : csi-rbdplugin
-        resource:
-          requests: {memory: 64Mi, cpu: 25m}
-          limits: {memory: 1Gi}
-      - name : liveness-prometheus
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
-    csiCephFSPluginResource: |
-      - name : driver-registrar
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
-      - name : csi-cephfsplugin
-        resource:
-          requests: {memory: 64Mi, cpu: 25m}
-          limits: {memory: 1Gi}
-      - name : liveness-prometheus
-        resource:
-          requests: {memory: 32Mi, cpu: 10m}
-          limits: {memory: 256Mi}
+# CSI drivers, managed by the ceph-csi-operator that the rook-ceph chart
+# installs. From Rook v1.20 these settings live here rather than in the
+# rook-ceph chart. They reproduce the Driver and OperatorConfig CRs that
+# Rook v1.18/v1.19 generated from the old rook-ceph csi settings.
+ceph-csi-drivers:
+  operatorConfig:
+    namespace: rook-ceph
+    # Defaults for any driver setting not given below; these match what Rook
+    # generated before v1.20
+    driverSpecDefaults:
+      imageSet:
+        name: rook-csi-operator-image-set-configmap
+      clusterName: rook-ceph
+      log:
+        verbosity: 0
+        rotation:
+          enabled: false
+      nodePlugin:
+        priorityClassName: system-node-critical
+        tolerations:
+          - key: node-role.kubernetes.io/control-plane
+            operator: Exists
+            effect: NoSchedule
+      controllerPlugin:
+        priorityClassName: system-cluster-critical
+        hostNetwork: true
+        replicas: 1
+        deploymentStrategy:
+          type: Recreate
+  drivers:
+    rbd:
+      enabled: true
+      # Must match the provisioner name used by the StorageClasses
+      name: rook-ceph.rbd.csi.ceph.com
+      clusterName: rook-ceph
+      imageSet:
+        name: rook-csi-operator-image-set-configmap
+      # The chart default (none) drops the snapshotter, which the
+      # VolumeSnapshotClasses and VolSync need
+      snapshotPolicy: volumeSnapshot
+      log: &log
+        verbosity: 0
+        rotation:
+          enabled: false
+      nodePlugin: &nodePlugin
+        priorityClassName: system-node-critical
+        # node01 is tainted control-plane only, but still needs to mount
+        # volumes for the pods it hosts
+        tolerations:
+          - key: node-role.kubernetes.io/control-plane
+            operator: Exists
+            effect: NoSchedule
+        # The CSI containers idle at 1-2m CPU and 20-30Mi memory, far below
+        # the upstream defaults
+        resources:
+          registrar:
+            requests: {memory: 32Mi, cpu: 10m}
+            limits: {memory: 256Mi}
+          plugin:
+            requests: {memory: 64Mi, cpu: 25m}
+            limits: {memory: 1Gi}
+      controllerPlugin:
+        priorityClassName: system-cluster-critical
+        hostNetwork: true
+        deploymentStrategy:
+          type: Recreate
+        # Only node02 schedules ordinary pods, so a second replica could
+        # never run
+        replicas: 1
+        resources:
+          attacher: &sidecar
+            requests: {memory: 32Mi, cpu: 10m}
+            limits: {memory: 256Mi}
+          provisioner: *sidecar
+          resizer: *sidecar
+          snapshotter: *sidecar
+          omapGenerator: &plugin
+            requests: {memory: 64Mi, cpu: 25m}
+            limits: {memory: 1Gi}
+          plugin: *plugin
+    cephfs:
+      enabled: true
+      name: rook-ceph.cephfs.csi.ceph.com
+      clusterName: rook-ceph
+      imageSet:
+        name: rook-csi-operator-image-set-configmap
+      snapshotPolicy: volumeGroupSnapshot
+      log: *log
+      nodePlugin: *nodePlugin
+      controllerPlugin:
+        priorityClassName: system-cluster-critical
+        hostNetwork: true
+        deploymentStrategy:
+          type: Recreate
+        replicas: 1
+        resources:
+          attacher: *sidecar
+          provisioner: *sidecar
+          resizer: *sidecar
+          snapshotter: *sidecar
+          plugin: *plugin
+    nfs:
+      enabled: false
+    nvmeof:
+      enabled: false
 rook-ceph-cluster:
   monitoring:
     enabled: true
