@@ -122,6 +122,17 @@ rook-ceph-cluster:
     logCollector:
       enabled: false
     removeOSDsIfOutAndSafeToRemove: true
+    security:
+      cephx:
+        # CVE-2025-30156: rotate the Ceph daemon and admin keys to AES256K.
+        # Raise keyGeneration to rotate them again.
+        daemon:
+          keyRotationPolicy: KeyGeneration
+          keyGeneration: 2
+        # Not rotated yet. Kernels are 7.x, so CSI could move to aes256k
+        # later; see Rook's "Migrating CSI keys to a new key type".
+        csi:
+          keyType: aes
     # With only 2 nodes, Ceph mons and an OSD must keep running on the
     # tainted control-plane node
     placement:
