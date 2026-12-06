@@ -1,6 +1,8 @@
 app-template:
   controllers:
     tailscale:
+      # Scaled down 2026-12-06: the "external" secret has no tailscale key yet
+      replicas: 0
       # The ServiceAccount and its Role come from templates/
       serviceAccount:
         name: tailscale

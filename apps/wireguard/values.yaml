@@ -1,6 +1,8 @@
 app-template:
   controllers:
     wireguard:
+      # Scaled down 2026-12-06: the "external" secret has no wireguard key yet
+      replicas: 0
       containers:
         app:
           image:
