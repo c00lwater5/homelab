@@ -14,7 +14,7 @@ args = arg_parser.parse_args()
 
 namespace = args.namespace
 pvc = args.pvc
-secret = f"{pvc}-backup-repository"
+restic_repository = f"{pvc}-backup-repository"
 
 
 def apply_custom_resource(api, group, version, plural, name, namespace, body):
@@ -54,15 +54,15 @@ def apply_custom_resource(api, group, version, plural, name, namespace, body):
 apply_custom_resource(
     api=client.CustomObjectsApi(),
     group="external-secrets.io",
-    version="v1beta1",
+    version="v1",
     plural="externalsecrets",
-    name=secret,
+    name=restic_repository,
     namespace=namespace,
     body={
-        "apiVersion": "external-secrets.io/v1beta1",
+        "apiVersion": "external-secrets.io/v1",
         "kind": "ExternalSecret",
         "metadata": {
-            "name": secret,
+            "name": restic_repository,
             "namespace": namespace,
             "annotations": {
                 "app.kubernetes.io/managed-by": "scripts/backup",
@@ -140,7 +140,7 @@ if args.action == "setup":
                 "trigger": {"schedule": "*/30 * * * *"},
                 "restic": {
                     "pruneIntervalDays": 14,
-                    "repository": secret,
+                    "repository": restic_repository,
                     "retain": {
                         "hourly": 6,
                         "daily": 5,
@@ -174,7 +174,7 @@ elif args.action == "restore":
             "spec": {
                 "trigger": {"manual": "restore-once"},
                 "restic": {
-                    "repository": secret,
+                    "repository": restic_repository,
                     "destinationPVC": pvc,
                     "copyMethod": "Direct",
                 },
