@@ -107,7 +107,7 @@ rook-ceph-cluster:
   # image.
   cephImage:
     repository: quay.io/ceph/ceph
-    tag: v19.2.7
+    tag: v21.2.0
   cephClusterSpec:
     mon:
       count: 3
