@@ -119,6 +119,11 @@ rook-ceph-cluster:
     repository: quay.io/ceph/ceph
     tag: v19.2.7
   cephClusterSpec:
+    # Only 2 OSDs, and every pool already uses size 2; a default of 3 keeps
+    # TOO_FEW_OSDS raised forever
+    cephConfig:
+      global:
+        osd_pool_default_size: "2"
     mon:
       count: 3
       # Only 2 nodes, so one of them has to run two mons to keep an odd
