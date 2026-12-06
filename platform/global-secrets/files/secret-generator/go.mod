@@ -3,7 +3,7 @@ module git.mukhtaar.org/khuedoan/homelab/platform/secret-generator
 go 1.25.0
 
 require (
-	github.com/sethvargo/go-password v0.2.0
+	github.com/sethvargo/go-password v0.4.0
 	gopkg.in/yaml.v2 v2.4.0
 	k8s.io/api v0.28.4
 	k8s.io/apimachinery v0.28.4
