@@ -102,12 +102,13 @@ rook-ceph-cluster:
     createPrometheusRules: true
   toolbox:
     enabled: true
-    image: quay.io/ceph/ceph:v19.2.7
+  # Pinned so a Rook chart bump never changes Ceph by itself (the v1.19 chart
+  # defaults to 19.2.6, which would be a downgrade). The toolbox uses the same
+  # image.
+  cephImage:
+    repository: quay.io/ceph/ceph
+    tag: v19.2.7
   cephClusterSpec:
-    # Pinned so a Rook chart bump never upgrades Ceph by itself; move this
-    # and the toolbox image together
-    cephVersion:
-      image: quay.io/ceph/ceph:v19.2.7
     mon:
       count: 3
       # Only 2 nodes, so one of them has to run two mons to keep an odd
