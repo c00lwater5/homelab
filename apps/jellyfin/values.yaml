@@ -18,7 +18,7 @@ app-template:
         prowlarr:
           image:
             repository: lscr.io/linuxserver/prowlarr
-            tag: 1.37.0
+            tag: 3.1.0
         radarr:
           image:
             repository: lscr.io/linuxserver/radarr
