@@ -15,6 +15,9 @@ zot:
           - *host
   # TODO enable auth
   persistence: true
+  # The chart moved to a StatefulSet that would provision a new, empty volume.
+  # Mount the existing zot-pvc instead; templates/pvc.yaml keeps it in Git so
+  # Argo CD doesn't prune it.
   pvc:
-    create: true
-    storage: 10Gi
+    create: false
+    name: zot-pvc

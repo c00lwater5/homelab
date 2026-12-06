@@ -1,0 +1,14 @@
+# Created by zot chart 0.1.67 and kept here since chart 0.1.137, which no
+# longer creates it. It holds the registry's images.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: zot-pvc
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi

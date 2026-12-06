@@ -5,7 +5,10 @@ app-template:
         main:
           image:
             repository: ghcr.io/gethomepage/homepage
-            tag: v0.10.9
+            tag: v2.9.1
+          env:
+            # Required from v1: requests for any other host are rejected
+            HOMEPAGE_ALLOWED_HOSTS: home.mukhtaar.org
   service:
     main:
       controller: main

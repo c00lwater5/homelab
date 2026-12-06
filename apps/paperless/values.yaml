@@ -7,7 +7,7 @@ app-template:
         main:
           image:
             repository: ghcr.io/paperless-ngx/paperless-ngx
-            tag: 2.20.15
+            tag: 3.5.1
           env:
             PAPERLESS_PORT: 8000
             PAPERLESS_ADMIN_USER: admin
@@ -17,7 +17,7 @@ app-template:
         redis:
           image:
             repository: docker.io/library/redis
-            tag: 7.4.12
+            tag: 8.12.1
   service:
     main:
       controller: main
