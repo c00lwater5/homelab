@@ -102,12 +102,12 @@ rook-ceph-cluster:
     createPrometheusRules: true
   toolbox:
     enabled: true
-    image: quay.io/ceph/ceph:v18.2.4
+    image: quay.io/ceph/ceph:v19.2.7
   cephClusterSpec:
     # Pinned so a Rook chart bump never upgrades Ceph by itself; move this
     # and the toolbox image together
     cephVersion:
-      image: quay.io/ceph/ceph:v18.2.4
+      image: quay.io/ceph/ceph:v19.2.7
     mon:
       count: 3
       # Only 2 nodes, so one of them has to run two mons to keep an odd
