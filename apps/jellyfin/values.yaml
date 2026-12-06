@@ -13,7 +13,7 @@ app-template:
             # Jellyfin 10.9 must start once on 10.10.7 before 12.x (direct
             # upgrades to 12 are supported from 10.10.7). 10.10.7 also requires
             # known proxies to be set for the ingress (Dashboard > Networking).
-            tag: 10.10.7
+            tag: 10.11.11
         transmission:
           image:
             repository: lscr.io/linuxserver/transmission
