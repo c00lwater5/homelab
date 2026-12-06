@@ -6,10 +6,7 @@ app-template:
         main:
           image:
             repository: docker.io/kanidm/server
-            # 1.4 refuses to start until every OAuth2 client has strict
-            # redirect URL checking. Before going past 1.3.3, run (as
-            # idm_admin): kanidm system oauth2 enable-strict-redirect-url dex
-            tag: 1.3.3
+            tag: 1.4.6
       statefulset:
         volumeClaimTemplates:
           - name: data
