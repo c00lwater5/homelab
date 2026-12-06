@@ -8,6 +8,6 @@ COPY . .
 
 RUN mkdocs build
 
-FROM docker.io/library/nginx:1.27-alpine
+FROM docker.io/library/nginx:1.31-alpine
 
 COPY --from=build /src/site /usr/share/nginx/html
