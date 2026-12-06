@@ -1,4 +1,4 @@
-# Khue's Homelab
+# Homelab
 
 **[Features](#features) • [Get Started](#get-started) • [Documentation](https://homelab.khuedoan.com)**
 
@@ -30,15 +30,38 @@ More information can be found in [the roadmap](#roadmap) below.
 
 ### Hardware
 
-![Hardware](https://user-images.githubusercontent.com/27996771/98970963-25137200-2543-11eb-8f2d-f9a2d45756ef.JPG)
+The cluster runs on two VirtualBox virtual machines on a single host.
 
-- 4 × NEC SFF `PC-MK26ECZDR` (Japanese version of the ThinkCentre M700):
-    - CPU: `Intel Core i5-6600T @ 2.70GHz`
-    - RAM: `16GB`
-    - SSD: `128GB`
-- TP-Link `TL-SG108` switch:
-    - Ports: `8`
-    - Speed: `1000Mbps`
+- Hypervisor: VirtualBox `7.2.22 r175245`
+- 2 × VirtualBox VM:
+
+    | Node     | Role                           | IP            | MAC                 |
+    | :--      | :--                            | :--           | :--                 |
+    | `node01` | Control plane (`NoSchedule`)   | `192.168.0.5` | `08:00:27:c0:96:6f` |
+    | `node02` | Worker                         | `192.168.0.6` | `08:00:27:64:b6:f9` |
+
+    > **Note:** A third VM, `node03`, was removed because the host didn't have enough RAM for it.
+
+    Both VMs share this configuration:
+
+    - CPU: `4` vCPUs (large pages, X2APIC enabled)
+    - RAM: `6000MB` (plus zram swap in the guest)
+    - Disk: `150GB` VDI, dynamically allocated, on a SATA (AHCI) controller (`sda` in the guest)
+    - Firmware: `EFI`, boot order Network → Floppy → DVD → Hard disk (UEFI PXE provisioning)
+    - Network: 1 × `virtio-net` adapter, bridged to the host's `Intel Ethernet Controller I226-V` (`enp0s3` in the guest)
+    - Display: `VMSVGA`, `16MB` VRAM
+    - Guest OS: Fedora Linux 44 with k3s
+- 1 × `DEVELOPMENT` VirtualBox VM, the workstation that runs Ansible and the ephemeral PXE boot server (Docker Compose: dnsmasq for DHCP/TFTP, plus an HTTP server) used to provision the nodes:
+    - IP: `192.168.0.4`, MAC: `08:00:27:29:b0:38`
+    - CPU: `8` vCPUs (large pages, X2APIC enabled)
+    - RAM: `8000MB`
+    - Disk: `40GB` VDI on a SATA (AHCI) controller
+    - Firmware: BIOS
+    - Network: 1 × `virtio-net` adapter, bridged to the same `Intel Ethernet Controller I226-V` as the nodes (`enp0s3` in the guest)
+    - Display: `VMSVGA`, `128MB` VRAM
+    - Guest OS: Linux Mint 22.3 (Ubuntu 24.04 base) with Docker
+- Control plane endpoint (kube-vip): `192.168.0.100`
+- Load balancer IP pool: `192.168.0.224/27`
 
 ### Features
 
@@ -304,6 +327,4 @@ Big shout-out to them!
 
 If you feel you're missing from this list, please feel free to add yourself in a PR.
 
-## Stargazers over time
 
-[![Stargazers over time](https://starchart.cc/khuedoan/homelab.svg)](https://starchart.cc/khuedoan/homelab)
