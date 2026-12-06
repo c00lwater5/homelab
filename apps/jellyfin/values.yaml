@@ -30,7 +30,7 @@ app-template:
         jellyseerr:
           image:
             repository: docker.io/fallenbagel/jellyseerr
-            tag: 1.9.2
+            tag: 2.7.3
   service:
     main:
       controller: main
