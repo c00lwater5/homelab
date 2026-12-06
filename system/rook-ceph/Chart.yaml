@@ -3,10 +3,10 @@ name: rook-ceph
 version: 0.0.0
 dependencies:
   - name: rook-ceph
-    version: v1.20.10
+    version: v1.21.3
     repository: https://charts.rook.io/release
   - name: rook-ceph-cluster
-    version: v1.20.10
+    version: v1.21.3
     repository: https://charts.rook.io/release
   # From Rook v1.20 the CSI drivers come from this chart; keep its version in
   # step with the ceph-csi-operator subchart of rook-ceph
