@@ -2,11 +2,46 @@ package test
 
 import (
 	"path/filepath"
+	"regexp"
 	"testing"
 
 	"github.com/gruntwork-io/terratest/modules/shell"
-	"github.com/gruntwork-io/terratest/modules/version-checker"
+	"github.com/hashicorp/go-version"
 )
+
+var versionRegexp = regexp.MustCompile(`\d+(\.\d+){1,2}`)
+
+// checkVersion runs `binary versionArg` and checks that the first version
+// number in its output satisfies constraint. Upstream terratest's
+// version_checker can't pass a custom version argument.
+func checkVersion(t *testing.T, binary, versionArg, constraint string) {
+	t.Helper()
+
+	output := shell.RunCommandAndGetOutput(t, shell.Command{
+		Command:    binary,
+		Args:       []string{versionArg},
+		WorkingDir: ".",
+	})
+
+	match := versionRegexp.FindString(output)
+	if match == "" {
+		t.Fatalf("no version found in %s output: %q", binary, output)
+	}
+
+	actual, err := version.NewVersion(match)
+	if err != nil {
+		t.Fatalf("parse %s version %q: %v", binary, match, err)
+	}
+
+	constraints, err := version.NewConstraint(constraint)
+	if err != nil {
+		t.Fatalf("parse constraint %q: %v", constraint, err)
+	}
+
+	if !constraints.Check(actual) {
+		t.Fatalf("%s version %s does not satisfy %q", binary, actual, constraint)
+	}
+}
 
 func TestToolsVersions(t *testing.T) {
 	t.Parallel()
@@ -31,14 +66,7 @@ func TestToolsVersions(t *testing.T) {
 		tool := tool // https://github.com/golang/go/wiki/CommonMistakes#using-goroutines-on-loop-iterator-variables
 		t.Run(tool.binaryPath, func(t *testing.T) {
 			t.Parallel()
-			params := version_checker.CheckVersionParams{
-				BinaryPath:        tool.binaryPath,
-				VersionConstraint: tool.versionConstraint,
-				VersionArg:        tool.versionArg,
-				WorkingDir:        ".",
-			}
-
-			version_checker.CheckVersion(t, params)
+			checkVersion(t, tool.binaryPath, tool.versionArg, tool.versionConstraint)
 		})
 	}
 }
