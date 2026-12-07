@@ -42,6 +42,10 @@ dendrite:
       server_name: matrix.mukhtaar.org
       database:
         connection_string: postgresql://dendrite@matrix-db-rw:5432/dendrite?sslmode=require
+        # Dendrite refuses to start if this exceeds the connections Postgres
+        # allows non-superusers (matrix-db: max_connections 50, minus 3
+        # reserved)
+        max_open_conns: 20
   extraVolumes:
     - name: db-pgpass
       secret:
