@@ -7,7 +7,7 @@ import (
 	"os"
 
 	"code.gitea.io/sdk/gitea"
-	"gopkg.in/yaml.v2"
+	"gopkg.in/yaml.v3"
 )
 
 type Organization struct {
@@ -69,6 +69,19 @@ func main() {
 
 	for _, repo := range config.Repositories {
 		if repo.Migrate.Source != "" {
+			// The Job re-runs whenever this ConfigMap changes (e.g. a Go
+			// dependency bump), so leave repos that already match the config
+			// alone: re-creating ops/homelab cuts Argo CD off from its source
+			// and changes the repo ID that Woodpecker links to.
+			existing, _, err := client.GetRepo(repo.Owner, repo.Name)
+			if err == nil &&
+				existing.Mirror == repo.Migrate.Mirror &&
+				existing.OriginalURL == repo.Migrate.Source &&
+				existing.Private == repo.Private {
+				log.Printf("Repo %s/%s already matches the config, skipping", repo.Owner, repo.Name)
+				continue
+			}
+
 			// Re-migrating over an existing repo is a no-op (MigrateRepo
 			// errors out and leaves it as-is), which silently freezes
 			// mirror:false repos at whatever was imported once and lets
