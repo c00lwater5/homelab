@@ -112,12 +112,13 @@ rook-ceph-cluster:
     createPrometheusRules: true
   toolbox:
     enabled: true
-  # Pinned so a Rook chart bump never changes Ceph by itself (the v1.19 chart
-  # defaults to 19.2.6, which would be a downgrade). The toolbox uses the same
-  # image.
+  # Pinned so a Rook chart bump never changes Ceph by itself. The toolbox
+  # uses the same image. Squid reached end of life 2026-12-02; Tentacle is
+  # the newest release Rook v1.21 supports (Umbrella v21 is not, see
+  # renovate.json5).
   cephImage:
     repository: quay.io/ceph/ceph
-    tag: v19.2.7
+    tag: v20.2.5
   cephClusterSpec:
     # Only 2 OSDs, and every pool already uses size 2; a default of 3 keeps
     # TOO_FEW_OSDS raised forever

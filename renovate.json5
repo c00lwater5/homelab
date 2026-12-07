@@ -54,6 +54,11 @@
       "groupName": "rook-ceph"
     },
     {
+      "description": "Rook v1.21 supports Ceph Squid and Tentacle only; raise this when a Rook release lists Umbrella (v21)",
+      "matchPackageNames": ["quay.io/ceph/ceph"],
+      "allowedVersions": "<21"
+    },
+    {
       "description": "Images tagged latest can't be tracked",
       "matchCurrentValue": "latest",
       "enabled": false
