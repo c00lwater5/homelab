@@ -1,0 +1,11 @@
+# Operator for the Postgres clusters of gitea and matrix (Cluster resources
+# live with each app)
+cloudnative-pg:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 100Mi
+    limits:
+      memory: 300Mi
+  monitoring:
+    podMonitorEnabled: true
