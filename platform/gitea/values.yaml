@@ -37,35 +37,26 @@ gitea:
         ENABLED: false
       webhook:
         ALLOWED_HOST_LIST: private
-  # Everything runs on the single worker (node02), which runs out of CPU
-  # requests well before real CPU. The chart's preset asks for 250m per pod
-  # but these idle at well under 100m.
+      database:
+        DB_TYPE: postgres
+        HOST: gitea-db-rw:5432
+        NAME: gitea
+        USER: gitea
+        SSL_MODE: require
+      # Without valkey: sessions in the database so logins survive restarts;
+      # the chart defaults cache to memory and queues to level (on /data)
+      session:
+        PROVIDER: db
+    additionalConfigFromEnvs:
+      - name: GITEA__DATABASE__PASSWD
+        valueFrom:
+          secretKeyRef:
+            name: gitea-db-app
+            key: password
+  # Postgres runs as a CloudNativePG cluster (templates/database.yaml).
+  # The chart's bundled postgresql-ha, pgpool and valkey were on unmaintained
+  # bitnamilegacy images; their PVCs were kept as a rollback.
   postgresql-ha:
-    postgresql:
-      resources:
-        requests:
-          cpu: 100m
-          memory: 256Mi
-          ephemeral-storage: 50Mi
-        limits:
-          cpu: 375m
-          memory: 384Mi
-          ephemeral-storage: 2Gi
-    pgpool:
-      # The default 32 pre-forked children (each caching up to 4 connections
-      # per backend) are far more than one gitea needs, and their memory
-      # ended up in swap on node02. Recycle idle children after 5 minutes.
-      numInitChildren: 10
-      maxPool: 2
-      childLifeTime: 300
-      # pgpool forks a child per pooled connection and was OOMKilled in a
-      # loop at 384Mi, taking gitea's database access down with it
-      resources:
-        requests:
-          cpu: 100m
-          memory: 384Mi
-          ephemeral-storage: 50Mi
-        limits:
-          cpu: 375m
-          memory: 768Mi
-          ephemeral-storage: 2Gi
+    enabled: false
+  valkey-cluster:
+    enabled: false
