@@ -16,6 +16,9 @@ dex:
           clientSecret: $KANIDM_CLIENT_SECRET
           redirectURI: https://dex.mukhtaar.org/callback
           issuer: https://auth.mukhtaar.org/oauth2/openid/dex
+          # Pass Kanidm's groups claim on to the apps (Grafana maps editor
+          # to Admin)
+          insecureEnableGroups: true
           # TODO https://github.com/dexidp/dex/pull/3188
           # enablePKCE: true
           scopes:

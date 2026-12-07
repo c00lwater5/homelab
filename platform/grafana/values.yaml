@@ -31,3 +31,7 @@ grafana:
       auth_url: https://dex.mukhtaar.org/auth
       token_url: https://dex.mukhtaar.org/token
       api_url: https://dex.mukhtaar.org/userinfo
+      # Kanidm's editor group (passed through Dex) is Admin, everyone else
+      # Viewer; re-evaluated on every login. Kanidm sends groups as
+      # name@domain, so match both forms.
+      role_attribute_path: "(contains(groups[*], 'editor@auth.mukhtaar.org') || contains(groups[*], 'editor')) && 'Admin' || 'Viewer'"
