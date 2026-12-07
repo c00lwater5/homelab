@@ -1,304 +1,288 @@
 # Homelab
 
-**[Features](#features) • [Get Started](#get-started) • [Documentation](https://homelab.khuedoan.com)**
+**[Overview](#overview) • [Services](#services) • [Repository structure](#repository-structure) • [Get started](#get-started) • [Users](#users-and-sign-in) • [Your own projects](#deploying-your-own-projects) • [Documentation](#documentation)**
 
-[![tag](https://img.shields.io/github/v/tag/khuedoan/homelab?style=flat-square&logo=semver&logoColor=white)](https://github.com/khuedoan/homelab/tags)
-[![document](https://img.shields.io/website?label=document&logo=gitbook&logoColor=white&style=flat-square&url=https%3A%2F%2Fhomelab.khuedoan.com)](https://homelab.khuedoan.com)
-[![license](https://img.shields.io/github/license/khuedoan/homelab?style=flat-square&logo=gnu&logoColor=white)](https://www.gnu.org/licenses/gpl-3.0.html)
-[![stars](https://img.shields.io/github/stars/khuedoan/homelab?logo=github&logoColor=white&color=gold&style=flat-square)](https://github.com/khuedoan/homelab)
+This repository uses [Infrastructure as Code](https://en.wikipedia.org/wiki/Infrastructure_as_code)
+and [GitOps](https://opengitops.dev) to provision, operate and update the
+self-hosted services in my homelab at `mukhtaar.org`.
+Git is the source of truth: a push to `master` is what changes the cluster.
 
-This project utilizes [Infrastructure as Code](https://en.wikipedia.org/wiki/Infrastructure_as_code) and [GitOps](https://www.weave.works/technologies/gitops) to automate provisioning, operating, and updating self-hosted services in my homelab.
-It can be used as a highly customizable framework to build your own homelab.
+It is a fork of [khuedoan/homelab](https://github.com/khuedoan/homelab) (documented at
+<https://homelab.khuedoan.com>), kept on the original Fedora / Ansible / Gitea / NGINX
+design. Upstream has since moved to NixOS, Istio, Forgejo and OpenBao; see
+[Differences from upstream](docs/reference/upstream-differences.md) before following
+upstream instructions.
 
 > **What is a homelab?**
 >
-> Homelab is a laboratory at home where you can self-host, experiment with new technologies, practice for certifications, and so on.
-> For more information, please see the [r/homelab introduction](https://www.reddit.com/r/homelab/wiki/introduction) and the
-> [Home Operations Discord community](https://discord.gg/home-operations) (formerly known as [k8s-at-home](https://k8s-at-home.com)).
-
-If you encounter an issue, please create [a bug report](https://github.com/khuedoan/homelab/issues/new?template=bug_report.md)
-(avoid asking for support about issues specific to this project in other communication channels).
+> A laboratory at home where you can self-host, experiment with new technologies,
+> practise for certifications, and so on. See the
+> [r/homelab introduction](https://www.reddit.com/r/homelab/wiki/introduction) and the
+> [Home Operations Discord community](https://discord.gg/home-operations).
 
 ## Overview
 
-Project status: **ALPHA**
-
-This project is still in the experimental stage, and I don't use anything critical on it.
-Expect breaking changes that may require a complete redeployment.
-A proper upgrade path is planned for the stable release.
-More information can be found in [the roadmap](#roadmap) below.
+Project status: **ALPHA**. This is a personal lab, not a production platform;
+expect breaking changes.
 
 ### Hardware
 
-The cluster runs on two VirtualBox virtual machines on a single host.
+The cluster runs on two VirtualBox virtual machines on a single host, plus a
+workstation VM that runs the tooling.
 
-- Hypervisor: VirtualBox `7.2.22 r175245`
-- 2 × VirtualBox VM:
+| Machine | Role | IP | MAC | CPU / RAM / Disk |
+| :-- | :-- | :-- | :-- | :-- |
+| `node01` | k3s control plane (tainted `NoSchedule`), Ceph mons, OSD, mgr, Prometheus | `192.168.0.5` | `08:00:27:c0:96:6f` | 4 vCPU / ~7.5 GiB + zram / 150 GB |
+| `node02` | k3s worker, the only node for ordinary workloads | `192.168.0.6` | `08:00:27:64:b6:f9` | 4 vCPU / ~7.5 GiB + zram / 150 GB |
+| workstation | Ansible, OpenTofu, `kubectl`, ephemeral PXE server | `192.168.0.4` | `08:00:27:29:b0:38` | 8 vCPU / 8 GB / 40 GB |
 
-    | Node     | Role                           | IP            | MAC                 |
-    | :--      | :--                            | :--           | :--                 |
-    | `node01` | Control plane (`NoSchedule`)   | `192.168.0.5` | `08:00:27:c0:96:6f` |
-    | `node02` | Worker                         | `192.168.0.6` | `08:00:27:64:b6:f9` |
+- Nodes: Fedora Server 44, UEFI firmware booting the network first (so empty disks install themselves over PXE),
+  one bridged `virtio-net` adapter (`enp0s3`) on the host's Intel I226-V.
+- Workstation: Linux Mint 22.3 with Docker. The PXE server (dnsmasq for DHCP proxy/TFTP plus an HTTP server) runs here only while provisioning.
+- Kubernetes API VIP (kube-vip): `192.168.0.100`
+- LoadBalancer IP pool (Cilium): `192.168.0.224/27`. `.224` is WireGuard, `.225` is ingress-nginx (all web apps).
+- A third node, `node03`, was removed because the host didn't have enough RAM.
 
-    > **Note:** A third VM, `node03`, was removed because the host didn't have enough RAM for it.
-
-    Both VMs share this configuration:
-
-    - CPU: `4` vCPUs (large pages, X2APIC enabled)
-    - RAM: `6000MB` (plus zram swap in the guest)
-    - Disk: `150GB` VDI, dynamically allocated, on a SATA (AHCI) controller (`sda` in the guest)
-    - Firmware: `EFI`, boot order Network → Floppy → DVD → Hard disk (UEFI PXE provisioning)
-    - Network: 1 × `virtio-net` adapter, bridged to the host's `Intel Ethernet Controller I226-V` (`enp0s3` in the guest)
-    - Display: `VMSVGA`, `16MB` VRAM
-    - Guest OS: Fedora Linux 44 with k3s
-- 1 × `DEVELOPMENT` VirtualBox VM, the workstation that runs Ansible and the ephemeral PXE boot server (Docker Compose: dnsmasq for DHCP/TFTP, plus an HTTP server) used to provision the nodes:
-    - IP: `192.168.0.4`, MAC: `08:00:27:29:b0:38`
-    - CPU: `8` vCPUs (large pages, X2APIC enabled)
-    - RAM: `8000MB`
-    - Disk: `40GB` VDI on a SATA (AHCI) controller
-    - Firmware: BIOS
-    - Network: 1 × `virtio-net` adapter, bridged to the same `Intel Ethernet Controller I226-V` as the nodes (`enp0s3` in the guest)
-    - Display: `VMSVGA`, `128MB` VRAM
-    - Guest OS: Linux Mint 22.3 (Ubuntu 24.04 base) with Docker
-- Control plane endpoint (kube-vip): `192.168.0.100`
-- Load balancer IP pool: `192.168.0.224/27`
+More: [Infrastructure](docs/reference/architecture/infrastructure.md) · [Networking](docs/reference/architecture/networking.md)
 
 ### Features
 
-- [x] Common applications: Gitea, Jellyfin, Paperless...
-- [x] Automated bare metal provisioning with PXE boot
-- [x] Automated Kubernetes installation and management
-- [x] Installing and managing applications using GitOps
-- [x] Automatic rolling upgrade for OS and Kubernetes
-- [x] Automatically update apps (with approval)
-- [x] Modular architecture, easy to add or remove features/components
-- [x] Automated certificate management
-- [x] Automatically update DNS records for exposed services
-- [x] VPN (Tailscale or Wireguard)
+- [x] Automated bare metal provisioning with PXE boot (Fedora Kickstart)
+- [x] Automated Kubernetes installation and management (k3s, kube-vip, Cilium)
+- [x] Installing and managing applications using GitOps (Argo CD ApplicationSet)
+- [x] Automatic OS updates and rolling reboots (dnf-automatic + kured)
+- [x] Dependency update pull requests (Renovate)
+- [x] Modular architecture: add a folder to deploy an app, delete it to remove it
+- [x] Automated certificates (cert-manager, Let's Encrypt DNS-01)
+- [x] Automatic DNS records for every Ingress (external-dns + Cloudflare)
 - [x] Expose services to the internet securely with [Cloudflare Tunnel](https://www.cloudflare.com/products/tunnel/)
-- [x] CI/CD platform
-- [x] Private container registry
-- [x] Distributed storage
-- [x] Support multiple environments (dev, prod)
-- [x] Monitoring and alerting
-- [x] Automated backup and restore
-- [x] Single sign-on
-- [x] Infrastructure testing
+- [x] VPN (WireGuard or Tailscale)
+- [x] Single sign-on (Kanidm + Dex)
+- [x] Git server, CI/CD and private container registry (Gitea, Woodpecker, Zot)
+- [x] Distributed storage (Rook Ceph)
+- [x] Managed PostgreSQL (CloudNativePG)
+- [x] Monitoring, alerting and logging (Prometheus, Grafana, Loki, Alloy, ntfy)
+- [x] Backup and restore of volumes (VolSync, restic), manual for now
+- [x] Infrastructure testing (Go tests)
 
-Some demo videos and screenshots are shown here.
-They can't capture all the project's features, but they are sufficient to get a concept of it.
+### Services
 
-| Demo                                                                                                            |
-| :--:                                                                                                            |
-| [![][deploy-demo]](https://asciinema.org/a/xkBRkwC6e9RAzVuMDXH3nGHp7)                                           |
-| Deploy with a single command (after updating the configuration files)                                           |
-| [![][pxe-demo]](https://www.youtube.com/watch?v=y-d7btNNAT8)                                                    |
-| PXE boot                                                                                                        |
-| [![][hubble-demo]][hubble-demo]                                                                                 |
-| Observe network traffic with Hubble, built on top of [Cilium](https://cilium.io) and eBPF                       |
-| [![][homepage-demo]][homepage-demo]                                                                             |
-| Homepage powered by... [Homepage](https://gethomepage.dev)                                                      |
-| [![][grafana-demo]][grafana-demo]                                                                               |
-| Monitoring dashboard powered by [Grafana](https://grafana.com)                                                  |
-| [![][gitea-demo]][gitea-demo]                                                                                   |
-| Git server powered by [Gitea](https://gitea.io/en-us)                                                           |
-| [![][matrix-demo]][matrix-demo]                                                                                 |
-| [Matrix](https://matrix.org/) chat server                                                                       |
-| [![][woodpecker-demo]][woodpecker-demo]                                                                         |
-| Continuous integration with [Woodpecker CI](https://woodpecker-ci.org)                                          |
-| [![][argocd-demo]][argocd-demo]                                                                                 |
-| Continuous deployment with [ArgoCD](https://argoproj.github.io/cd)                                              |
-| [![][alert-demo]][alert-demo]                                                                                   |
-| [ntfy](https://ntfy.sh) displaying received alerts                                                              |
-| [![][ai-demo]][ai-demo]                                                                                         |
-| Self-hosted AI powered by [Ollama](https://ollama.com) (experimental, not very fast because I don't have a GPU) |
+All under `mukhtaar.org`. Unless marked public, a hostname resolves to the LAN
+address `192.168.0.225` and works only at home or over the VPN.
 
-[deploy-demo]: https://asciinema.org/a/xkBRkwC6e9RAzVuMDXH3nGHp7.svg
-[pxe-demo]: https://user-images.githubusercontent.com/27996771/157303477-df2e7410-8f02-4648-a86c-71e6b7e89e35.png
-[hubble-demo]: https://github.com/khuedoan/homelab/assets/27996771/9c6677d0-3564-47c0-852b-24b6a554b4a3
-[homepage-demo]: https://github.com/khuedoan/homelab/assets/27996771/d0eaf620-be08-48d8-8420-40bcaa86093b
-[grafana-demo]: https://github.com/khuedoan/homelab/assets/27996771/ad937b26-e9bc-4761-83ae-1c7f512ea97f
-[gitea-demo]: https://github.com/khuedoan/homelab/assets/27996771/c245534f-88d9-4565-bde8-b39f60ccee9e
-[matrix-demo]: https://user-images.githubusercontent.com/27996771/149448510-7163310c-2049-4ccd-901d-f11f605bfc32.png
-[woodpecker-demo]: https://github.com/khuedoan/homelab/assets/27996771/5d887688-d20a-44c8-8f77-0c625527dfe4
-[argocd-demo]: https://github.com/khuedoan/homelab/assets/27996771/527e2529-4fe1-4664-ab8a-b9eb3c492d20
-[alert-demo]: https://github.com/khuedoan/homelab/assets/27996771/c922f755-e911-4ca0-9d4a-6e552d387f18
-[ai-demo]: https://github.com/khuedoan/homelab/assets/27996771/d77ba511-00b7-47c3-9032-55679a099e70
+| Service | URL | Sign-in |
+| :-- | :-- | :-- |
+| Homepage dashboard | `home.mukhtaar.org` | |
+| Argo CD | `argocd.mukhtaar.org` | `admin` (break-glass) |
+| Gitea | `git.mukhtaar.org` | SSO (Dex) |
+| Woodpecker CI | `ci.mukhtaar.org` | through Gitea |
+| Zot registry | `registry.mukhtaar.org` | none yet |
+| Grafana | `grafana.mukhtaar.org` | SSO (Dex), `editor` = Admin |
+| Kanidm (identity) | `auth.mukhtaar.org` | users' own credentials |
+| Dex (OIDC broker) | `dex.mukhtaar.org` | |
+| Matrix (Dendrite) / Element | `matrix.mukhtaar.org` / `chat.mukhtaar.org` (**public**) | Matrix accounts |
+| Excalidraw | `draw.mukhtaar.org` (**public**) | |
+| Actual Budget | `budget.mukhtaar.org` | server password |
+| Jellyfin | `jellyfin.mukhtaar.org` | local accounts |
+| Paperless-ngx | `paperless.mukhtaar.org` | local accounts |
+| Ollama | `ollama.mukhtaar.org` | |
+| PairDrop | `drop.mukhtaar.org` | |
+| OpenSpeedTest | `speedtest.mukhtaar.org` | |
+
+Some apps (Jellyfin, Ollama, Paperless, Speedtest) may be scaled to 0 when
+node02 is short of memory.
 
 ### Tech stack
 
-<table>
-    <tr>
-        <th>Logo</th>
-        <th>Name</th>
-        <th>Description</th>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://simpleicons.org/icons/ansible.svg"></td>
-        <td><a href="https://www.ansible.com">Ansible</a></td>
-        <td>Automate bare metal provisioning and configuration</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://avatars.githubusercontent.com/u/30269780"></td>
-        <td><a href="https://argoproj.github.io/cd">ArgoCD</a></td>
-        <td>GitOps tool built to deploy applications to Kubernetes</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://github.com/jetstack/cert-manager/raw/master/logo/logo.png"></td>
-        <td><a href="https://cert-manager.io">cert-manager</a></td>
-        <td>Cloud native certificate management</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://avatars.githubusercontent.com/u/21054566?s=200&v=4"></td>
-        <td><a href="https://cilium.io">Cilium</a></td>
-        <td>eBPF-based Networking, Observability and Security (CNI, LB, Network Policy, etc.)</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://avatars.githubusercontent.com/u/314135?s=200&v=4"></td>
-        <td><a href="https://www.cloudflare.com">Cloudflare</a></td>
-        <td>DNS and Tunnel</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://www.docker.com/wp-content/uploads/2022/03/Moby-logo.png"></td>
-        <td><a href="https://www.docker.com">Docker</a></td>
-        <td>Ephemeral PXE server</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://github.com/kubernetes-sigs/external-dns/raw/master/docs/img/external-dns.png"></td>
-        <td><a href="https://github.com/kubernetes-sigs/external-dns">ExternalDNS</a></td>
-        <td>Synchronizes exposed Kubernetes Services and Ingresses with DNS providers</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Fedora_logo.svg/267px-Fedora_logo.svg.png"></td>
-        <td><a href="https://getfedora.org/en/server">Fedora Server</a></td>
-        <td>Base OS for Kubernetes nodes</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://upload.wikimedia.org/wikipedia/commons/b/bb/Gitea_Logo.svg"></td>
-        <td><a href="https://gitea.com">Gitea</a></td>
-        <td>Self-hosted Git service</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://grafana.com/static/img/menu/grafana2.svg"></td>
-        <td><a href="https://grafana.com">Grafana</a></td>
-        <td>Observability platform</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://helm.sh/img/helm.svg"></td>
-        <td><a href="https://helm.sh">Helm</a></td>
-        <td>The package manager for Kubernetes</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://avatars.githubusercontent.com/u/49319725"></td>
-        <td><a href="https://k3s.io">K3s</a></td>
-        <td>Lightweight distribution of Kubernetes</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://kanidm.com/images/logo.svg"></td>
-        <td><a href="https://kanidm.com">Kanidm</a></td>
-        <td>Modern and simple identity management platform</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://avatars.githubusercontent.com/u/13629408"></td>
-        <td><a href="https://kubernetes.io">Kubernetes</a></td>
-        <td>Container-orchestration system, the backbone of this project</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://github.com/grafana/loki/blob/main/docs/sources/logo.png?raw=true"></td>
-        <td><a href="https://grafana.com/oss/loki">Loki</a></td>
-        <td>Log aggregation system</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://avatars.githubusercontent.com/u/1412239?s=200&v=4"></td>
-        <td><a href="https://www.nginx.com">NGINX</a></td>
-        <td>Kubernetes Ingress Controller</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://raw.githubusercontent.com/NixOS/nixos-artwork/refs/heads/master/logo/nix-snowflake-colours.svg"></td>
-        <td><a href="https://nixos.org">Nix</a></td>
-        <td>Convenient development shell</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://ntfy.sh/_next/static/media/logo.077f6a13.svg"></td>
-        <td><a href="https://ntfy.sh">ntfy</a></td>
-        <td>Notification service to send notifications to your phone or desktop</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://avatars.githubusercontent.com/u/3380462"></td>
-        <td><a href="https://prometheus.io">Prometheus</a></td>
-        <td>Systems monitoring and alerting toolkit</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://docs.renovatebot.com/assets/images/logo.png"></td>
-        <td><a href="https://www.whitesourcesoftware.com/free-developer-tools/renovate">Renovate</a></td>
-        <td>Automatically update dependencies</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://raw.githubusercontent.com/rook/artwork/master/logo/blue.svg"></td>
-        <td><a href="https://rook.io">Rook Ceph</a></td>
-        <td>Cloud-Native Storage for Kubernetes</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://avatars.githubusercontent.com/u/48932923?s=200&v=4"></td>
-        <td><a href="https://tailscale.com">Tailscale</a></td>
-        <td>VPN without port forwarding</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://avatars.githubusercontent.com/u/13991055?s=200&v=4"></td>
-        <td><a href="https://www.wireguard.com">Wireguard</a></td>
-        <td>Fast, modern, secure VPN tunnel</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://avatars.githubusercontent.com/u/84780935?s=200&v=4"></td>
-        <td><a href="https://woodpecker-ci.org">Woodpecker CI</a></td>
-        <td>Simple yet powerful CI/CD engine with great extensibility</td>
-    </tr>
-    <tr>
-        <td><img width="32" src="https://zotregistry.dev/v2.0.2/assets/images/logo.svg"></td>
-        <td><a href="https://zotregistry.dev">Zot Registry</a></td>
-        <td>Private container registry</td>
-    </tr>
-</table>
+| Name | Used for |
+| :-- | :-- |
+| [Ansible](https://www.ansible.com) | Bare metal provisioning and configuration (`metal/`) |
+| [Argo CD](https://argoproj.github.io/cd) | GitOps: deploys `system/`, `platform/` and `apps/` from Git |
+| [cert-manager](https://cert-manager.io) | Let's Encrypt certificates via Cloudflare DNS-01 |
+| [Cilium](https://cilium.io) | eBPF CNI, kube-proxy replacement, LoadBalancer IPs, Hubble |
+| [Cloudflare](https://www.cloudflare.com) | DNS and Tunnel |
+| [CloudNativePG](https://cloudnative-pg.io) | PostgreSQL for Gitea and Matrix |
+| [Dex](https://dexidp.io) | OIDC broker between apps and Kanidm |
+| [Docker](https://www.docker.com) | Ephemeral PXE server |
+| [ExternalDNS](https://github.com/kubernetes-sigs/external-dns) | Syncs Ingress hostnames to Cloudflare |
+| [External Secrets](https://external-secrets.io) | Distributes generated secrets to app namespaces |
+| [Fedora Server](https://fedoraproject.org/server/) | Node operating system |
+| [Gitea](https://about.gitea.com) | Self-hosted Git; the repo Argo CD reads from |
+| [Grafana](https://grafana.com) + [Loki](https://grafana.com/oss/loki) + [Alloy](https://grafana.com/oss/alloy) | Dashboards, logs and log collection |
+| [Helm](https://helm.sh) | Every component is an umbrella Helm chart |
+| [K3s](https://k3s.io) + [kube-vip](https://kube-vip.io) | Lightweight Kubernetes with a highly available API address |
+| [Kanidm](https://kanidm.com) | Identity management (users, groups, passkeys) |
+| [kured](https://kured.dev) | Reboots nodes after OS updates |
+| [NGINX Ingress](https://kubernetes.github.io/ingress-nginx/) | HTTP(S) routing for all apps |
+| [Nix](https://nixos.org) | Reproducible development shell |
+| [ntfy](https://ntfy.sh) | Alert notifications to phone and desktop |
+| [OpenTofu](https://opentofu.org) | Cloudflare and secret resources (`external/`) |
+| [Prometheus](https://prometheus.io) | Metrics and alerting |
+| [Renovate](https://docs.renovatebot.com) | Dependency update pull requests |
+| [Rook Ceph](https://rook.io) | Replicated block and file storage |
+| [Tailscale](https://tailscale.com) / [WireGuard](https://www.wireguard.com) | Remote access |
+| [VolSync](https://volsync.readthedocs.io) | Volume backups with restic |
+| [Woodpecker CI](https://woodpecker-ci.org) | CI pipelines |
+| [Zot](https://zotregistry.dev) | Private container registry |
 
-## Get Started
+## How it works
 
-- [Try it out locally](https://homelab.khuedoan.com/installation/sandbox) without any hardware (just 4 commands!)
-- [Deploy on real hardware](https://homelab.khuedoan.com/installation/production/prerequisites) for production workload
+```mermaid
+flowchart LR
+  dev[git push] --> github[GitHub master]
+  github -- pull mirror, every 10 min --> gitea[Gitea ops/homelab]
+  gitea --> argocd[Argo CD]
+  argocd -- auto-sync, prune, self-heal --> cluster[Cluster]
+  renovate[Renovate] -- pull requests --> github
+```
 
-## Roadmap
+- **Layers**: `metal` (machines, OS, Kubernetes) → `system` (cluster infrastructure) →
+  `platform` (Git, CI, SSO, dashboards) → `apps`, with `external` (Cloudflare) on the side.
+- **Discovery**: an Argo CD ApplicationSet turns every folder in `system/*`, `platform/*`
+  and `apps/*` into an Application whose name and namespace are the folder's name.
+  Adding a folder deploys an app, and deleting it removes the app **and its data**.
+- **Mirror**: Argo CD reads from the in-cluster Gitea, which mirrors GitHub every 10
+  minutes (**Synchronize Now** in the mirror's settings forces it).
+- **Ingress**: every web app is an Ingress on ingress-nginx. external-dns publishes its
+  name and cert-manager gets its certificate. Two annotations publish it through the
+  Cloudflare Tunnel.
 
-See [roadmap](https://homelab.khuedoan.com/reference/roadmap) and [open issues](https://github.com/khuedoan/homelab/issues) for a list of proposed features and known issues.
+## Repository structure
 
-## Contributing
+```
+.
+├── metal/      Ansible: PXE-install Fedora, k3s, kube-vip, Cilium, auto-upgrades
+├── system/     Argo CD, Rook Ceph, ingress-nginx, cert-manager, external-dns,
+│               cloudflared, monitoring, Loki + Alloy, CloudNativePG, kured, VolSync
+├── platform/   Gitea, Woodpecker, Zot, Kanidm, Dex, Grafana, External Secrets,
+│               global-secrets (secret generator)
+├── apps/       User applications (one umbrella Helm chart per folder)
+├── external/   OpenTofu: Cloudflare tunnel, DNS record, API tokens, ntfy, extra secrets
+├── scripts/    Admin helpers (onboard-user, argocd-admin-password, hacks, ...)
+├── test/       Go smoke/integration tests and benchmarks
+├── docs/       This documentation (MkDocs: `make docs`)
+├── .woodpecker/ CI pipelines (pre-commit, helm diff on pull requests)
+├── flake.nix   Development shell (`nix develop`)
+└── Makefile    `make` = metal + system + external + smoke test + post-install
+```
 
-Any contributions you make are greatly appreciated.
+Each folder under `system/`, `platform/` and `apps/` holds a `Chart.yaml` (the
+upstream chart as a dependency), a `values.yaml`, and optional `templates/`
+(ExternalSecrets, databases, monitors). The folder-by-folder reference is in
+[Repository structure](docs/reference/repository-structure.md).
 
-Please see [contributing guide](https://homelab.khuedoan.com/reference/contributing) for more information.
+## Get started
+
+1. **Prerequisites**: machines with PXE and Wake-on-LAN enabled (UEFI, Secure Boot off),
+   a wired LAN, static IPs, a free range for the VIP and LoadBalancer IPs, and a domain on
+   Cloudflare. See [Prerequisites](docs/installation/production/prerequisites.md).
+2. **External resources**: a Terraform Cloud workspace (`homelab-external`, local
+   execution), a Cloudflare API token and an ntfy topic.
+   See [External resources](docs/installation/production/external-resources.md) and
+   [Cloudflare setup](docs/installation/production/cloudflare.md).
+3. **Configure**: `nix develop`, then `make configure` (domain, seed repo, timezone, IP range)
+   and edit `metal/inventories/prod.yml` (IP, MAC, disk and interface per node).
+   See [Configuration](docs/installation/production/configuration.md).
+4. **Deploy**: `make`. This runs `make metal` (PXE + Fedora + k3s + Cilium), `make system`
+   (Argo CD bootstrap), `make external` (OpenTofu), the smoke test and `make post-install`
+   (`scripts/hacks`). See [Deployment](docs/installation/production/deployment.md).
+5. **Post-installation**: back up `~/.ssh/id_ed25519*`, `metal/kubeconfig.yaml`,
+   `~/.terraform.d/credentials.tfrc.json` and `external/terraform.tfvars`; collect admin
+   passwords; create users. See [Post-installation](docs/installation/post-installation.md).
+
+To try it without hardware, see the [Sandbox](docs/installation/sandbox.md) (k3d).
+
+Everyday commands (inside `nix develop`, from the repository root):
+
+```sh
+export KUBECONFIG=$PWD/metal/kubeconfig.yaml
+./scripts/get-status                 # Argo CD apps and ingresses
+./scripts/argocd-admin-password      # Argo CD admin password
+make -C external plan                # Cloudflare / secrets changes (needs KUBE_CONFIG_PATH)
+make test                            # Go tests
+make docs                            # preview the docs at http://localhost:8000
+```
+
+## Cloudflare and external resources
+
+| Provider | Resource | Purpose |
+| :-- | :-- | :-- |
+| Terraform Cloud | Workspace `homelab-external` | OpenTofu state for `external/` |
+| Cloudflare | DNS zone `mukhtaar.org` | Records for every Ingress, DNS-01 for certificates |
+| Cloudflare | Tunnel `homelab` | Publishes chosen apps without opening router ports |
+| ntfy | Topic | Alert notifications |
+
+OpenTofu creates the tunnel and the `homelab-tunnel.mukhtaar.org` CNAME, plus a scoped
+API token each for external-dns and cert-manager, and writes the Kubernetes Secrets
+they need. Private apps get an A record to `192.168.0.225`; public ones get a
+proxied CNAME to the tunnel. Full walkthrough: [Cloudflare setup](docs/installation/production/cloudflare.md).
+
+## Users and sign-in
+
+Kanidm (`auth.mukhtaar.org`) holds the users; Dex connects Grafana and Gitea to it,
+and Woodpecker signs in through Gitea. Only members of the Kanidm `editor` group can
+sign in through SSO. To add someone:
+
+```sh
+kanidm login --url https://auth.mukhtaar.org --name idm_admin
+./scripts/onboard-user johndoe "John Doe" johndoe@example.com
+```
+
+This creates the person, adds them to `editor`, and prints a one-time link where they
+set a passkey or a 10+ character password with TOTP (and click **Save changes**).
+Matrix, Jellyfin, Paperless and Actual Budget have their own accounts.
+The full guide, covering groups, removing users and adding SSO apps, is
+[User onboarding](docs/getting-started/user-onboarding.md).
+
+## Deploying your own projects
+
+Push the project to Gitea, enable it in Woodpecker, let a pipeline build and push
+the image to `registry.mukhtaar.org`, then describe the deployment in this repo with
+`./scripts/new-service myapp` (an app-template chart with an Ingress at
+`myapp.mukhtaar.org`). Argo CD deploys it, and DNS and TLS follow automatically.
+Secrets come from the secret generator and External Secrets, and databases from
+CloudNativePG. Step by step: [Develop and deploy your own projects](docs/how-to-guides/deploy-your-own-projects.md).
+
+## Operating the cluster
+
+Key rules for this two-node cluster:
+
+- node02 is the only worker, so **don't drain it**. Reboot with Ceph `noout` set instead.
+- Removing a chart or app from Git **deletes its volumes** (Argo CD prunes PVCs; reclaim policy `Delete`). Back up first.
+- k3s, Cilium and kube-vip are applied by Ansible, not Argo CD.
+- Ceph monitors live on the nodes' root disks: prune unused images if `MON_DISK_LOW` appears.
+
+The runbook covers health checks, reboots, shutdown, upgrades, databases, logs and
+Terraform: [Operations](docs/how-to-guides/operations.md).
+
+## Documentation
+
+The `docs/` folder is a MkDocs site (`make docs`). It follows [Diátaxis](https://diataxis.fr):
+
+- **Installation**: [Sandbox](docs/installation/sandbox.md), [Prerequisites](docs/installation/production/prerequisites.md), [External resources](docs/installation/production/external-resources.md), [Cloudflare setup](docs/installation/production/cloudflare.md), [Configuration](docs/installation/production/configuration.md), [Deployment](docs/installation/production/deployment.md), [Post-installation](docs/installation/post-installation.md)
+- **Getting started**: [VPN setup](docs/getting-started/vpn-setup.md), [User onboarding](docs/getting-started/user-onboarding.md), [Pre-commit hooks](docs/getting-started/install-pre-commit-hooks.md)
+- **Concepts**: [PXE boot](docs/concepts/pxe-boot.md), [Secrets management](docs/concepts/secrets-management.md), [Certificate management](docs/concepts/certificate-management.md), [Development shell](docs/concepts/development-shell.md), [Testing](docs/concepts/testing.md)
+- **How-to guides**: [Operations](docs/how-to-guides/operations.md), [Deploy your own projects](docs/how-to-guides/deploy-your-own-projects.md), [Expose services to the internet](docs/how-to-guides/expose-services-to-the-internet.md), [Backup and restore](docs/how-to-guides/backup-and-restore.md), [Add or remove nodes](docs/how-to-guides/add-or-remove-nodes.md), [Cluster shutdown and startup](docs/how-to-guides/cluster-shutdown-and-startup.md), [and more](docs/how-to-guides/)
+- **Reference**: [Repository structure](docs/reference/repository-structure.md), [Architecture overview](docs/reference/architecture/overview.md), [Infrastructure](docs/reference/architecture/infrastructure.md), [Networking](docs/reference/architecture/networking.md), [Decision records](docs/reference/architecture/decision-records.md), [Differences from upstream](docs/reference/upstream-differences.md)
 
 ## License
 
-Copyright &copy; 2020 - 2024 Khue Doan
-
-Distributed under the GPLv3 License.
-See [license page](https://homelab.khuedoan.com/reference/license) or `LICENSE.md` file for more information.
+Based on [khuedoan/homelab](https://github.com/khuedoan/homelab), Copyright &copy; 2020 - 2024 Khue Doan.
+Distributed under the GPLv3 License; see `LICENSE.md`.
 
 ## Acknowledgements
 
-References:
-
+- [khuedoan/homelab](https://github.com/khuedoan/homelab) and its contributors, the project this fork is built on
 - [Ephemeral PXE server inspired by Minimal First Machine in the DC](https://speakerdeck.com/amcguign/minimal-first-machine-in-the-dc)
-- [ArgoCD usage and monitoring configuration in locmai/humble](https://github.com/locmai/humble)
+- [Argo CD usage and monitoring configuration in locmai/humble](https://github.com/locmai/humble)
 - [README template](https://github.com/othneildrew/Best-README-Template)
 - [Run the same Cloudflare Tunnel across many `cloudflared` processes](https://developers.cloudflare.com/cloudflare-one/tutorials/many-cfd-one-tunnel)
 - [MAC address environment variable in GRUB config](https://askubuntu.com/questions/1272400/how-do-i-automate-network-installation-of-many-ubuntu-18-04-systems-with-efi-and)
 - [Official k3s systemd service file](https://github.com/k3s-io/k3s/blob/master/k3s.service)
 - [Official Cloudflare Tunnel examples](https://github.com/cloudflare/argo-tunnel-examples)
-- [Initialize GitOps repository on Gitea and integrate with Tekton by RedHat](https://github.com/redhat-scholars/tekton-tutorial/tree/master/triggers)
 - [SSO configuration from xUnholy/k8s-gitops](https://github.com/xUnholy/k8s-gitops)
 - [Pre-commit config from k8s-at-home/flux-cluster-template](https://github.com/k8s-at-home/flux-cluster-template)
 - [Diátaxis technical documentation framework](https://diataxis.fr)
 - [Official Terratest examples](https://github.com/gruntwork-io/terratest/tree/master/test)
-- [Self-host an automated Jellyfin media streaming stack](https://zerodya.net/self-host-jellyfin-media-streaming-stack)
 - [App Template Helm chart by bjw-s](https://bjw-s-labs.github.io/helm-charts/docs/app-template)
 - [Various application configurations in onedr0p/home-ops](https://github.com/onedr0p/home-ops)
-

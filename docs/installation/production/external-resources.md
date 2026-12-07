@@ -23,7 +23,7 @@ You'll be asked to provide these credentials on first build.
 Terraform is stateful, which means it needs somewhere to store its state. Terraform Cloud is one option for a state backend with a generous free tier, perfect for a homelab.
 
 1. Sign up for a [Terraform Cloud](https://cloud.hashicorp.com/products/terraform) account
-2. Create a workspace named `homelab-external`, this is the workspace where your homelab state will be stored.
+2. Create an organisation (this repo uses `mukhtaar_org`, set in `external/versions.tf`) and a workspace named `homelab-external`, this is the workspace where your homelab state will be stored.
 3. Change the "Execution Mode" from "Remote" to "Local". This will ensure your local machine, which can access your lab, is the one executing the Terraform plan rather than the cloud runners.
 
 If you decide to use a [different Terraform backend](https://www.terraform.io/language/settings/backends#available-backends), you'll need to edit the `external/versions.tf` file as required.
@@ -31,30 +31,11 @@ If you decide to use a [different Terraform backend](https://www.terraform.io/la
 ### Cloudflare
 
 - Buy a domain and [transfer it to Cloudflare](https://developers.cloudflare.com/registrar/get-started/transfer-domain-to-cloudflare) if you haven't already
-- Get Cloudflare email and account ID
-- Global API key: <https://dash.cloudflare.com/profile/api-tokens>
+- Get your Cloudflare account ID
+- Create a custom API token (Cloudflare Tunnel Edit, API Tokens Edit, Zone Read, DNS Edit)
 
-<!-- TODO switch to API token instead of API key? -->
-<!-- Terraform API token summary: -->
-
-<!-- ``` -->
-<!-- This API token will affect the below accounts and zones, along with their respective permissions -->
-
-<!-- └── Khue Doan - Argo Tunnel:Edit, Account Settings:Read -->
-<!--     └── khuedoan.com - Zone:Read, DNS:Edit -->
-
-<!-- Client IP Address Filtering -->
-
-<!-- └── Is in - 117.xxx.xxx.xxx, 2402:xxx:xxx:xxx:xxx:xxx:xxx:xxx -->
-<!-- ``` -->
-
-<!-- ### Create Minio keys -->
-
-<!-- TODO: skip this for now -->
-
-<!-- ### Create AWS API key -->
-
-<!-- TODO: skip this for now -->
+See [Cloudflare setup](cloudflare.md) for the full walkthrough: token permissions,
+what OpenTofu creates, and how apps are published through the tunnel.
 
 ### ntfy
 

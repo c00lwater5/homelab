@@ -1,9 +1,9 @@
-# https://dash.cloudflare.com/profile
-cloudflare_email = "myaccount@example.com"
 # https://developers.cloudflare.com/fundamentals/setup/find-account-and-zone-ids
 cloudflare_account_id = "foobarid"
-# https://dash.cloudflare.com/profile/api-tokens
-cloudflare_api_key = "foobarkey"
+# https://dash.cloudflare.com/profile/api-tokens (custom token: Account >
+# Cloudflare Tunnel Edit, User > API Tokens Edit, Zone > Zone Read and
+# DNS Edit), see docs/installation/production/cloudflare.md
+cloudflare_api_token = "foobartoken"
 
 ntfy = {
   # https://ntfy.sh or your own instance

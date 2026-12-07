@@ -1,9 +1,9 @@
 # yaml-language-server: $schema=https://squidfunk.github.io/mkdocs-material/schema.json
 
-site_name: Khue's Homelab
-copyright: Copyright &copy; 2020 - 2024 Khue Doan
+site_name: Homelab (mukhtaar.org)
+copyright: Based on khuedoan/homelab, Copyright &copy; 2020 - 2024 Khue Doan
 
-repo_url: https://github.com/khuedoan/homelab
+repo_url: https://github.com/c00lwater5/homelab
 
 theme:
   favicon: https://github.com/khuedoan/homelab/assets/27996771/d33be1af-3687-4712-a671-4370da13cc92
@@ -43,6 +43,7 @@ nav:
     - Production:
       - installation/production/prerequisites.md
       - installation/production/external-resources.md
+      - installation/production/cloudflare.md
       - installation/production/configuration.md
       - installation/production/deployment.md
     - installation/post-installation.md
@@ -57,6 +58,8 @@ nav:
     - concepts/development-shell.md
     - concepts/testing.md
   - How-to guides:
+    - how-to-guides/operations.md
+    - how-to-guides/deploy-your-own-projects.md
     - how-to-guides/alternate-dns-setup.md
     - how-to-guides/expose-services-to-the-internet.md
     - how-to-guides/backup-and-restore.md
@@ -71,10 +74,13 @@ nav:
     - Troubleshooting:
       - how-to-guides/troubleshooting/pxe-boot.md
   - Reference:
+    - reference/repository-structure.md
     - Architecture:
       - reference/architecture/overview.md
+      - reference/architecture/infrastructure.md
       - reference/architecture/networking.md
       - reference/architecture/decision-records.md
+    - reference/upstream-differences.md
     - reference/license.md
     - reference/changelog.md
     - reference/roadmap.md
