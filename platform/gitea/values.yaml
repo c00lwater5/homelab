@@ -1,4 +1,10 @@
 gitea:
+  # Queues are LevelDB files on /data (no valkey since Phase 8), and only
+  # one process can hold their lock. A rolling update starts the new pod
+  # while the old one still holds it, so the new pod crashes and the
+  # rollout deadlocks. Stop the old pod first.
+  strategy:
+    type: Recreate
   ingress:
     enabled: true
     className: nginx
