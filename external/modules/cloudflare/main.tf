@@ -7,16 +7,24 @@ data "cloudflare_zone" "zone" {
 data "cloudflare_api_token_permission_groups_list" "all" {}
 
 locals {
+  # Names repeat across scopes (account, zone, ...), so only look at
+  # zone-level groups, like v4's permission_groups.all.zone[...] did
+  zone_permission_group_ids = {
+    for group in data.cloudflare_api_token_permission_groups_list.all.result :
+    group.name => group.id...
+    if contains(group.scopes, "com.cloudflare.api.account.zone")
+  }
   permission_group_ids = {
-    for group in data.cloudflare_api_token_permission_groups_list.all.result : group.name => group.id
+    for name in ["Zone Read", "DNS Write"] : name => one(distinct(local.zone_permission_group_ids[name]))
   }
 
   # Zone-level permissions shared by the external-dns and cert-manager tokens
   dns_token_policies = [{
     effect = "allow"
+    # Same order as the tokens hold them, so the policy shows no diff
     permission_groups = [
-      { id = local.permission_group_ids["Zone Read"] },
       { id = local.permission_group_ids["DNS Write"] },
+      { id = local.permission_group_ids["Zone Read"] },
     ]
     resources = jsonencode({
       "com.cloudflare.api.account.zone.*" = "*"
