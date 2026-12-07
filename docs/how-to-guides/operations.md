@@ -152,9 +152,14 @@ cluster, or use `bootstrap.initdb.import` as `platform/gitea/templates/database.
 - Gitea's queues are LevelDB files on `/data` (there's no Redis/valkey), and only
   one process can lock them, so the Deployment uses `strategy: Recreate`. Each
   update means about a minute of downtime.
-- The chart merges values into `/data/gitea/conf/app.ini` but **never removes
-  keys**. After removing a setting from `values.yaml`, delete it from `app.ini` by
-  hand and restart Gitea.
+- Removing a setting from `values.yaml` doesn't remove it from Gitea, for two reasons:
+    - The chart writes its config Secret `gitea-inline-config` through `stringData`,
+      and a key dropped from `stringData` stays in the Secret's `data` across syncs.
+      Remove it by hand:
+      `kubectl -n gitea patch secret gitea-inline-config --type=json -p '[{"op":"remove","path":"/data/<section>"}]'`
+      (or remove just that line if the section has other keys).
+    - The init container merges that Secret into `/data/gitea/conf/app.ini` and
+      **never removes keys**, so delete the line from `app.ini` too, then restart Gitea.
 - The config Job (`platform/gitea/files/config/`) creates the `ops`
   organisation and the mirrors. It skips repos that already match, so it never
   re-creates `ops/homelab`.
