@@ -259,18 +259,19 @@ Terraform: [Operations](docs/how-to-guides/operations.md).
 
 ## Documentation
 
-The `docs/` folder is a MkDocs site (`make docs`). It follows [Diátaxis](https://diataxis.fr):
+The `docs/` folder is a MkDocs site (`make docs`; start at the [docs home page](docs/index.md)). It follows [Diátaxis](https://diataxis.fr):
 
 - **Installation**: [Sandbox](docs/installation/sandbox.md), [Prerequisites](docs/installation/production/prerequisites.md), [VirtualBox setup](docs/installation/production/virtualbox.md), [External resources](docs/installation/production/external-resources.md), [Cloudflare setup](docs/installation/production/cloudflare.md), [Configuration](docs/installation/production/configuration.md), [Deployment](docs/installation/production/deployment.md), [Post-installation](docs/installation/post-installation.md)
 - **Getting started**: [VPN setup](docs/getting-started/vpn-setup.md), [User onboarding](docs/getting-started/user-onboarding.md), [Pre-commit hooks](docs/getting-started/install-pre-commit-hooks.md)
 - **Concepts**: [PXE boot](docs/concepts/pxe-boot.md), [Secrets management](docs/concepts/secrets-management.md), [Certificate management](docs/concepts/certificate-management.md), [Development shell](docs/concepts/development-shell.md), [Testing](docs/concepts/testing.md)
-- **How-to guides**: [Operations](docs/how-to-guides/operations.md), [Deploy your own projects](docs/how-to-guides/deploy-your-own-projects.md), [Expose services to the internet](docs/how-to-guides/expose-services-to-the-internet.md), [Backup and restore](docs/how-to-guides/backup-and-restore.md), [Add or remove nodes](docs/how-to-guides/add-or-remove-nodes.md), [Cluster shutdown and startup](docs/how-to-guides/cluster-shutdown-and-startup.md), [and more](docs/how-to-guides/)
-- **Reference**: [Repository structure](docs/reference/repository-structure.md), [Architecture overview](docs/reference/architecture/overview.md), [Infrastructure](docs/reference/architecture/infrastructure.md), [Networking](docs/reference/architecture/networking.md), [Decision records](docs/reference/architecture/decision-records.md), [Differences from upstream](docs/reference/upstream-differences.md)
+- **How-to guides**: [Operations](docs/how-to-guides/operations.md), [Deploy your own projects](docs/how-to-guides/deploy-your-own-projects.md), [Expose services to the internet](docs/how-to-guides/expose-services-to-the-internet.md), [Backup and restore](docs/how-to-guides/backup-and-restore.md), [Add or remove nodes](docs/how-to-guides/add-or-remove-nodes.md), [Cluster shutdown and startup](docs/how-to-guides/cluster-shutdown-and-startup.md), [Use both GitHub and Gitea](docs/how-to-guides/use-both-github-and-gitea.md), [Run commands on multiple nodes](docs/how-to-guides/run-commands-on-multiple-nodes.md), [Alternate DNS setup](docs/how-to-guides/alternate-dns-setup.md), [Single node cluster adjustments](docs/how-to-guides/single-node-cluster-adjustments.md), [Disable DHCP proxy in dnsmasq](docs/how-to-guides/disable-dhcp-proxy-in-dnsmasq.md), [Media management](docs/how-to-guides/media-management.md), [Updating documentation](docs/how-to-guides/updating-documentation.md)
+- **Troubleshooting**: [PXE boot](docs/how-to-guides/troubleshooting/pxe-boot.md)
+- **Reference**: [Repository structure](docs/reference/repository-structure.md), [Architecture overview](docs/reference/architecture/overview.md), [Infrastructure](docs/reference/architecture/infrastructure.md), [Networking](docs/reference/architecture/networking.md), [Decision records](docs/reference/architecture/decision-records.md), [Differences from upstream](docs/reference/upstream-differences.md), [FAQ](docs/reference/faq.md), [Roadmap](docs/reference/roadmap.md), [Changelog](docs/reference/changelog.md), [Contributing](docs/reference/contributing.md), [License](docs/reference/license.md)
 
 ## License
 
 Based on [khuedoan/homelab](https://github.com/khuedoan/homelab), Copyright &copy; 2020 - 2024 Khue Doan.
-Distributed under the GPLv3 License; see `LICENSE.md`.
+Distributed under the GPLv3 License; see `LICENSE.md` and the [license page](docs/reference/license.md).
 
 ## Acknowledgements
 
