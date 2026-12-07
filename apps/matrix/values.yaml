@@ -21,9 +21,6 @@ elementweb:
       server_name: mukhtaar.org
 
 dendrite:
-  dendrite_config:
-    global:
-      server_name: matrix.mukhtaar.org
   ingress:
     enabled: true
     className: nginx
@@ -34,22 +31,28 @@ dendrite:
       - hosts:
           - matrix.mukhtaar.org
         secretName: matrix-tls-certificate
+  # Postgres runs as a CloudNativePG cluster (templates/database.yaml); the
+  # chart's bundled bitnami Postgres used the default password "changeme".
+  # No password in the connection string: lib/pq then reads ~/.pgpass,
+  # which comes from the generated matrix-db-app secret.
   postgresql:
-    enabled: true
-    image:
-      # The dendrite chart's postgresql subchart pins an old tag that
-      # Bitnami pruned in their 2025 registry change
-      # (https://github.com/bitnami/containers/issues/83267). The free
-      # docker.io/bitnami/postgresql repo now only publishes a floating
-      # `latest` tag (no versioned tags), so pin by digest instead of
-      # tag - otherwise a future pod recreation could silently pull a
-      # different major version with no warning.
-      #
-      # This is PostgreSQL 18 (docker.io/bitnami/postgresql:latest
-      # resolved to 18.6 as of 2026-09-19) - a clean upgrade from the
-      # previous 15.1.0, since there was no existing matrix data to
-      # migrate. Re-pin this digest when intentionally upgrading again.
-      registry: docker.io
-      repository: bitnami/postgresql
-      tag: "18.6"
-      digest: sha256:b74b23f091dcc87041bcae557d840c36458af46b955279cb13aedec4c32d7f71
+    enabled: false
+  dendrite_config:
+    global:
+      server_name: matrix.mukhtaar.org
+      database:
+        connection_string: postgresql://dendrite@matrix-db-rw:5432/dendrite?sslmode=require
+  extraVolumes:
+    - name: db-pgpass
+      secret:
+        secretName: matrix-db-app
+        items:
+          - key: pgpass
+            path: .pgpass
+        # lib/pq ignores a pgpass file readable by group or others
+        defaultMode: 0400
+  extraVolumeMounts:
+    - name: db-pgpass
+      mountPath: /root/.pgpass
+      subPath: .pgpass
+      readOnly: true

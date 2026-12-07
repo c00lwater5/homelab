@@ -1,0 +1,58 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: matrix-db
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    # Created, and its data imported, before dendrite switches over to it
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  instances: 1
+  # Same major version as the bitnami Postgres it replaces
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
+  storage:
+    size: 2Gi
+    storageClass: standard-rwo
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  postgresql:
+    parameters:
+      shared_buffers: 64MB
+      max_connections: "50"
+  bootstrap:
+    initdb:
+      database: dendrite
+      owner: dendrite
+      # One-time copy (pg_dump/pg_restore) from the old bitnami Postgres
+      import:
+        type: microservice
+        databases:
+          - dendrite
+        source:
+          externalCluster: matrix-postgresql
+  externalClusters:
+    - name: matrix-postgresql
+      connectionParameters:
+        host: matrix-postgresql
+        user: dendrite
+        dbname: dendrite
+        sslmode: disable
+      password:
+        name: matrix-postgresql
+        key: password
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: matrix-db
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    matchLabels:
+      cnpg.io/cluster: matrix-db
+  podMetricsEndpoints:
+    - port: metrics
