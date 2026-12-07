@@ -144,10 +144,20 @@ rook-ceph-cluster:
         daemon:
           keyRotationPolicy: KeyGeneration
           keyGeneration: 2
-        # Not rotated yet. Kernels are 7.x, so CSI could move to aes256k
-        # later; see Rook's "Migrating CSI keys to a new key type".
+        # Rook's "Migrating CSI keys to a new key type" (needs kernel 7.0+,
+        # Ceph-CSI 3.17.1+). keepPriorKeyCountMax: 1 keeps the old aes key
+        # valid for volumes mounted before the rotation; set it to 0 once
+        # every node has remounted (rebooted), then restrict allowedCiphers.
         csi:
-          keyType: aes
+          keyRotationPolicy: KeyGeneration
+          keyGeneration: 1
+          keepPriorKeyCountMax: 1
+          keyType: aes256k
+        # No RBD mirroring peers exist, so nothing needs the old aes type
+        rbdMirrorPeer:
+          keyRotationPolicy: KeyGeneration
+          keyGeneration: 1
+          keyType: aes256k
     # With only 2 nodes, Ceph mons and an OSD must keep running on the
     # tainted control-plane node
     placement:
