@@ -144,14 +144,18 @@ rook-ceph-cluster:
         daemon:
           keyRotationPolicy: KeyGeneration
           keyGeneration: 2
-        # Rook's "Migrating CSI keys to a new key type" (needs kernel 7.0+,
-        # Ceph-CSI 3.17.1+). keepPriorKeyCountMax: 1 keeps the old aes key
-        # valid for volumes mounted before the rotation; set it to 0 once
-        # every node has remounted (rebooted), then restrict allowedCiphers.
+        # Only aes256k keys are allowed. Before adding a key of another type
+        # (e.g. an rbd-mirror peer without AES256K support), put aes back here
+        # or that key will be refused with RADOS permission denied.
+        allowedCiphers:
+          - aes256k
+        # Migrated per Rook's "Migrating CSI keys to a new key type" (needs
+        # kernel 7.0+, Ceph-CSI 3.17.1+). Both nodes were rebooted to remount
+        # every volume with the new keys, so the old aes keys are deleted.
         csi:
           keyRotationPolicy: KeyGeneration
           keyGeneration: 1
-          keepPriorKeyCountMax: 1
+          keepPriorKeyCountMax: 0
           keyType: aes256k
         # No RBD mirroring peers exist, so nothing needs the old aes type
         rbdMirrorPeer:
