@@ -35,7 +35,10 @@ gitea:
         DISABLE_USERS_PAGE: true
       actions:
         ENABLED: false
-      webhook:
+      # Outgoing requests (webhooks, OAuth2 avatars, OpenID) may only reach
+      # private addresses. [webhook].ALLOWED_HOST_LIST is deprecated and goes
+      # away in Gitea 28. Mirrors aren't affected: [migrations] governs them.
+      security:
         ALLOWED_HOST_LIST: private
       database:
         DB_TYPE: postgres
