@@ -1,28 +1,61 @@
 data "cloudflare_zone" "zone" {
-  name = "mukhtaar.org"
+  filter = {
+    name = "mukhtaar.org"
+  }
 }
 
-data "cloudflare_api_token_permission_groups" "all" {}
+data "cloudflare_api_token_permission_groups_list" "all" {}
+
+locals {
+  permission_group_ids = {
+    for group in data.cloudflare_api_token_permission_groups_list.all.result : group.name => group.id
+  }
+
+  # Zone-level permissions shared by the external-dns and cert-manager tokens
+  dns_token_policies = [{
+    effect = "allow"
+    permission_groups = [
+      { id = local.permission_group_ids["Zone Read"] },
+      { id = local.permission_group_ids["DNS Write"] },
+    ]
+    resources = jsonencode({
+      "com.cloudflare.api.account.zone.*" = "*"
+    })
+  }]
+}
 
 resource "random_password" "tunnel_secret" {
   length  = 64
   special = false
 }
 
-resource "cloudflare_tunnel" "homelab" {
-  account_id = var.cloudflare_account_id
-  name       = "homelab"
-  secret     = base64encode(random_password.tunnel_secret.result)
+# v4 cloudflare_tunnel; cloudflared runs it from the local credentials.json
+resource "cloudflare_zero_trust_tunnel_cloudflared" "homelab" {
+  account_id    = var.cloudflare_account_id
+  name          = "homelab"
+  config_src    = "local"
+  tunnel_secret = base64encode(random_password.tunnel_secret.result)
+}
+
+moved {
+  from = cloudflare_tunnel.homelab
+  to   = cloudflare_zero_trust_tunnel_cloudflared.homelab
 }
 
 # Not proxied, not accessible. Just a record for auto-created CNAMEs by external-dns.
-resource "cloudflare_record" "tunnel" {
+resource "cloudflare_dns_record" "tunnel" {
   zone_id = data.cloudflare_zone.zone.id
   type    = "CNAME"
-  name    = "homelab-tunnel"
-  value   = "${cloudflare_tunnel.homelab.id}.cfargotunnel.com"
+  # v5 wants the full name; a short one shows a diff on every plan
+  name    = "homelab-tunnel.mukhtaar.org"
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.homelab.id}.cfargotunnel.com"
   proxied = false
   ttl     = 1 # Auto
+}
+
+moved {
+  from = cloudflare_record.tunnel
+  to   = cloudflare_dns_record.tunnel
 }
 
 resource "kubernetes_secret" "cloudflared_credentials" {
@@ -38,25 +71,16 @@ resource "kubernetes_secret" "cloudflared_credentials" {
   data = {
     "credentials.json" = jsonencode({
       AccountTag   = var.cloudflare_account_id
-      TunnelName   = cloudflare_tunnel.homelab.name
-      TunnelID     = cloudflare_tunnel.homelab.id
+      TunnelName   = cloudflare_zero_trust_tunnel_cloudflared.homelab.name
+      TunnelID     = cloudflare_zero_trust_tunnel_cloudflared.homelab.id
       TunnelSecret = base64encode(random_password.tunnel_secret.result)
     })
   }
 }
 
 resource "cloudflare_api_token" "external_dns" {
-  name = "homelab_external_dns"
-
-  policy {
-    permission_groups = [
-      data.cloudflare_api_token_permission_groups.all.zone["Zone Read"],
-      data.cloudflare_api_token_permission_groups.all.zone["DNS Write"]
-    ]
-    resources = {
-      "com.cloudflare.api.account.zone.*" = "*"
-    }
-  }
+  name     = "homelab_external_dns"
+  policies = local.dns_token_policies
 }
 
 resource "kubernetes_secret" "external_dns_token" {
@@ -75,17 +99,8 @@ resource "kubernetes_secret" "external_dns_token" {
 }
 
 resource "cloudflare_api_token" "cert_manager" {
-  name = "homelab_cert_manager"
-
-  policy {
-    permission_groups = [
-      data.cloudflare_api_token_permission_groups.all.zone["Zone Read"],
-      data.cloudflare_api_token_permission_groups.all.zone["DNS Write"]
-    ]
-    resources = {
-      "com.cloudflare.api.account.zone.*" = "*"
-    }
-  }
+  name     = "homelab_cert_manager"
+  policies = local.dns_token_policies
 }
 
 resource "kubernetes_secret" "cert_manager_token" {
