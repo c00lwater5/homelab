@@ -27,17 +27,19 @@ expect breaking changes.
 
 ### Hardware
 
-The cluster runs on two VirtualBox virtual machines on a single host, plus a
-workstation VM that runs the tooling.
+The cluster runs on two VirtualBox 7.2 virtual machines on a single Windows host,
+plus a workstation VM (`DEVELOPMENT`) that runs the tooling. How to create them:
+[VirtualBox setup](docs/installation/production/virtualbox.md).
 
 | Machine | Role | IP | MAC | CPU / RAM / Disk |
 | :-- | :-- | :-- | :-- | :-- |
-| `node01` | k3s control plane (tainted `NoSchedule`), Ceph mons, OSD, mgr, Prometheus | `192.168.0.5` | `08:00:27:c0:96:6f` | 4 vCPU / ~7.5 GiB + zram / 150 GB |
-| `node02` | k3s worker, the only node for ordinary workloads | `192.168.0.6` | `08:00:27:64:b6:f9` | 4 vCPU / ~7.5 GiB + zram / 150 GB |
-| workstation | Ansible, OpenTofu, `kubectl`, ephemeral PXE server | `192.168.0.4` | `08:00:27:29:b0:38` | 8 vCPU / 8 GB / 40 GB |
+| `NODE01` | k3s control plane (tainted `NoSchedule`), Ceph mons, OSD, mgr, Prometheus | `192.168.0.5` | `08:00:27:c0:96:6f` | 6 vCPU / 8000 MB + 7.5 GiB zram / 150 GB, EFI |
+| `NODE02` | k3s worker, the only node for ordinary workloads | `192.168.0.6` | `08:00:27:64:b6:f9` | 6 vCPU / 8000 MB + 7.5 GiB zram / 150 GB, EFI |
+| `DEVELOPMENT` (workstation) | Ansible, OpenTofu, `kubectl`, ephemeral PXE server | `192.168.0.4` | `08:00:27:29:b0:38` | 8 vCPU / 4500 MB / 40 GB, BIOS |
 
-- Nodes: Fedora Server 44, UEFI firmware booting the network first (so empty disks install themselves over PXE),
-  one bridged `virtio-net` adapter (`enp0s3`) on the host's Intel I226-V.
+- Nodes: Fedora Server 44, UEFI firmware booting the network first (so empty disks install themselves over PXE;
+  stop the PXE server afterwards, or a rebooting node reinstalls), one bridged `virtio-net` adapter (`enp0s3`)
+  on the host's Intel I226-V, SATA (AHCI) disk `sda`.
 - Workstation: Linux Mint 22.3 with Docker. The PXE server (dnsmasq for DHCP proxy/TFTP plus an HTTP server) runs here only while provisioning.
 - Kubernetes API VIP (kube-vip): `192.168.0.100`
 - LoadBalancer IP pool (Cilium): `192.168.0.224/27`. `.224` is WireGuard, `.225` is ingress-nginx (all web apps).
@@ -259,7 +261,7 @@ Terraform: [Operations](docs/how-to-guides/operations.md).
 
 The `docs/` folder is a MkDocs site (`make docs`). It follows [Diátaxis](https://diataxis.fr):
 
-- **Installation**: [Sandbox](docs/installation/sandbox.md), [Prerequisites](docs/installation/production/prerequisites.md), [External resources](docs/installation/production/external-resources.md), [Cloudflare setup](docs/installation/production/cloudflare.md), [Configuration](docs/installation/production/configuration.md), [Deployment](docs/installation/production/deployment.md), [Post-installation](docs/installation/post-installation.md)
+- **Installation**: [Sandbox](docs/installation/sandbox.md), [Prerequisites](docs/installation/production/prerequisites.md), [VirtualBox setup](docs/installation/production/virtualbox.md), [External resources](docs/installation/production/external-resources.md), [Cloudflare setup](docs/installation/production/cloudflare.md), [Configuration](docs/installation/production/configuration.md), [Deployment](docs/installation/production/deployment.md), [Post-installation](docs/installation/post-installation.md)
 - **Getting started**: [VPN setup](docs/getting-started/vpn-setup.md), [User onboarding](docs/getting-started/user-onboarding.md), [Pre-commit hooks](docs/getting-started/install-pre-commit-hooks.md)
 - **Concepts**: [PXE boot](docs/concepts/pxe-boot.md), [Secrets management](docs/concepts/secrets-management.md), [Certificate management](docs/concepts/certificate-management.md), [Development shell](docs/concepts/development-shell.md), [Testing](docs/concepts/testing.md)
 - **How-to guides**: [Operations](docs/how-to-guides/operations.md), [Deploy your own projects](docs/how-to-guides/deploy-your-own-projects.md), [Expose services to the internet](docs/how-to-guides/expose-services-to-the-internet.md), [Backup and restore](docs/how-to-guides/backup-and-restore.md), [Add or remove nodes](docs/how-to-guides/add-or-remove-nodes.md), [Cluster shutdown and startup](docs/how-to-guides/cluster-shutdown-and-startup.md), [and more](docs/how-to-guides/)

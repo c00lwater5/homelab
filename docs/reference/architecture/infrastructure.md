@@ -2,14 +2,16 @@
 
 ## Hosts
 
-The cluster runs on two VirtualBox virtual machines on a single physical host.
-A third VM, the workstation, runs Ansible, OpenTofu and the temporary PXE server.
+The cluster runs on two VirtualBox 7.2 virtual machines on a single Windows host.
+A third VM, the workstation (`DEVELOPMENT`), runs Ansible, OpenTofu and the
+temporary PXE server. See [VirtualBox setup](../../installation/production/virtualbox.md)
+for every VM setting and how to recreate them.
 
 | Machine | Role | IP | Resources | OS |
 | --- | --- | --- | --- | --- |
-| `node01` | k3s server (control plane), tainted `node-role.kubernetes.io/control-plane:NoSchedule` | `192.168.0.5` | 4 vCPU, ~7.5 GiB RAM + zram swap, 150 GB disk | Fedora 44 |
-| `node02` | k3s agent, the **only** node for ordinary workloads | `192.168.0.6` | 4 vCPU, ~7.5 GiB RAM + zram swap, 150 GB disk | Fedora 44 |
-| workstation | Ansible, OpenTofu, PXE server, `kubectl` | `192.168.0.4` | 8 vCPU, 8 GB RAM | Linux Mint 22.3 |
+| `node01` (VM `NODE01`) | k3s server (control plane), tainted `node-role.kubernetes.io/control-plane:NoSchedule` | `192.168.0.5` | 6 vCPU, 8000 MB RAM (7.5 GiB usable) + 7.5 GiB zram swap, 150 GB disk, EFI | Fedora 44 |
+| `node02` (VM `NODE02`) | k3s agent, the **only** node for ordinary workloads | `192.168.0.6` | 6 vCPU, 8000 MB RAM (7.5 GiB usable) + 7.5 GiB zram swap, 150 GB disk, EFI | Fedora 44 |
+| workstation (VM `DEVELOPMENT`) | Ansible, OpenTofu, PXE server, `kubectl` | `192.168.0.4` | 8 vCPU, 4500 MB RAM, 40 GB disk, BIOS | Linux Mint 22.3 |
 
 All three VMs use a bridged `virtio-net` adapter (`enp0s3` in the guests), so
 they sit directly on the home LAN `192.168.0.0/24`. The nodes boot UEFI with
